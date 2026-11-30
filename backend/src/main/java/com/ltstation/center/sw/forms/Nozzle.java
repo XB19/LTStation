@@ -138,7 +138,7 @@ public class Nozzle extends SwForm {
             + " {ComConfig.DATABIT} AS NozDatabits, {tankConfig.OilCode} AS NozOilType, {PriceInfos.NewPPU} AS NozPPU,"
             + " {PriceInfos.ValidateTime} AS ValidTime FROM [GunConfig] JOIN [ComConfig] ON {GunConfig.PORTCODE} = {ComConfig.CODE}"
             + " JOIN [tankConfig] ON {GunConfig.TANKCODE} = {tankConfig.ID} JOIN [PriceInfos] ON CAST({tankConfig.OilCode} AS varchar) = {PriceInfos.Code}"
-            + " WHERE {GunConfig.GUNCODE} = :id LIMIT 1";
+            + " WHERE {GunConfig.GUNCODE} = :id ORDER BY {PriceInfos.ValidateTime} DESC LIMIT 1";
         return db().queryFirst(sql, p("id", nozId));
     }
 

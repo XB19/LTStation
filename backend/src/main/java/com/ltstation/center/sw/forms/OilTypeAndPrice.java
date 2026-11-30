@@ -87,6 +87,11 @@ public class OilTypeAndPrice extends SwForm {
                 if (!list.isEmpty()) {
                     db().delete("PriceInfos", null, null);
                     for (Row item : list) {
+                        if (com.ltstation.center.common.Litres.on()) {
+                            // Cartes en litres : prix ramené à 1 (voir StationEngine.dowOilPrice)
+                            item.put("NewPPU", BigDecimal.ONE);
+                            item.put("CurrentPPU", BigDecimal.ONE);
+                        }
                         db().insert("PriceInfos", item);
                     }
                 }

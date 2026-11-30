@@ -779,9 +779,13 @@ public class StationEngine {
             CustomerRespone r = BaseFunction.post("ServerDeal/GetPrice", customerParam);
             if (r.Result()) {
                 db().delete("PriceInfos", null, null);
+                // Cartes en litres : la pompe débite « volume × prix » ; un prix du Center différent de 1 (ancien ou en double)
+                // fausserait les soldes, il est ramené à 1 avant d'être envoyé aux pompes
+                boolean litres = com.ltstation.center.common.Litres.on();
                 for (Row item : rows(r)) {
                     db().insert("PriceInfos", Row.of("Code", item.get("Code"), "CurrentDensity", item.get("CurrentDensity"),
-                        "CurrentPPU", item.get("CurrentPPU"), "Newdensity", item.get("Newdensity"), "NewPPU", item.get("NewPPU"),
+                        "CurrentPPU", litres ? java.math.BigDecimal.ONE : item.get("CurrentPPU"), "Newdensity", item.get("Newdensity"),
+                        "NewPPU", litres ? java.math.BigDecimal.ONE : item.get("NewPPU"),
                         "StationID", item.get("StationID"), "ValidateTime", Conv.toDateTime(item.get("ValidateTime"))));
                 }
             }

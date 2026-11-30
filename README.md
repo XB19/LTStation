@@ -172,7 +172,14 @@ Les cartes employé servent à donner des litres (pas de paiement) : `CARTES_EN_
 - soldes, recharges et débits s'affichent en litres (Solde, tuile du pistolet, Transactions, Journal des cartes, exports) ;
 - **coût de référence au litre** par énergie (colonne de Réglage des prix, table `reference_cost` de la base Station) :
   sert seulement au « Coût estimé (F) » des transactions et de leurs totaux, jamais aux cartes ni aux pompes ;
-- un prix différent de 1 saisi avant le verrou est signalé à l'ouverture de Réglage des prix.
+- un prix différent de 1 saisi avant le verrou est signalé à l'ouverture de Réglage des prix ;
+- les prix reçus du Center sont ramenés à 1, et la tuile du pistolet prend toujours le prix le plus récent.
+
+Réglages des boîtiers de pompe (`StationSoftware.properties`), à aligner sur le boîtier : la plupart des boîtiers
+(francs CFA) utilisent `DigitsType=0` (trames à 6 chiffres), `MoneyFormat=0` et `PriceFormat=0` (sans décimales),
+`VolumeFormat=2`. Un `DigitsType` erroné décale la trame de prix (prix fantaisiste sur le boîtier) ; un `MoneyFormat=2`
+affiche 10 L comme « 1000 ». Après un changement, incrémenter `data_versions.ppu` (base Center) pour que la pompe
+recharge son prix, et réinitialiser puis recharger les cartes chargées avec l'ancien réglage.
 
 `CARTES_EN_LITRES=0` rend le fonctionnement d'origine (soldes en argent).
 
