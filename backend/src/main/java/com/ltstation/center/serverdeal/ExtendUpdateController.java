@@ -122,7 +122,7 @@ public class ExtendUpdateController {
         try {
             String[] head = {""};
             Row web = Wire.parseRow(getRequest(body, request, head));
-            Row emp = db.first("Employees", "{Address} = :u AND {Memo} = :p AND {IsUsing} = true",
+            Row emp = db.first("Employees", "{Address} = :u AND {Memo} = :p AND {IsUsing} IS NOT FALSE",
                 Sugar.p("u", web.str("UserName"), "p", web.str("Password")));
             if (emp != null) {
                 Row obj = Row.of("LoginType", 1, "Auth", null, "EmpID", emp.i("EmployeeID"), "AmountUnit", null);

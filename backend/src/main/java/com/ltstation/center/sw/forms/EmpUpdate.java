@@ -47,6 +47,7 @@ public class EmpUpdate extends SwForm {
                 c("Authority").SelectedValue(Conv.toInt(e.get("StationType")));
                 c("CenterLogin").Checked(e.b("CenterLogin"));
             }
+            c("DeleteButton").Text("Supprimer");
         } catch (RuntimeException ignored) {
             // comme l'original
         }
@@ -90,6 +91,53 @@ public class EmpUpdate extends SwForm {
             } else {
                 Close();
             }
+        } catch (RuntimeException ex) {
+            MessageBox(ex.getMessage());
+        }
+    }
+
+    /**
+     * Suppression d'un employé : désactivé sur Center (l'historique reste), puis employés de la station rechargés.
+     * Jamais le compte connecté ni le dernier administrateur général ; les administrateurs par l'administrateur général seulement.
+     */
+    public void DeleteButton_Click() {
+        try {
+            Row e = db().first("Employees", "{EmployeeID} = :id", p("id", Conv.toInt(c("EmpID").Text())));
+            if (e == null) {
+                Close();
+                return;
+            }
+            if (Profil.current() != Profil.Mode.COMPLET) {
+                throw new IllegalStateException("Suppression réservée aux administrateurs");
+            }
+            if (e.i("EmployeeID") == IniInfo.LoginID) {
+                throw new IllegalStateException("Impossible de supprimer le compte actuellement connecté");
+            }
+            if (Profil.adminProfile(e.get("StationType")) && !Profil.currentIsGeneral()) {
+                throw new IllegalStateException(Profil.ONLY_GENERAL + " : suppression d'un compte administrateur");
+            }
+            Row prof = Profil.profile(e.get("StationType"));
+            if (prof != null && Profil.isGeneral(prof.s("AuthorityContent"))) {
+                long generals = db().list("Employees").stream().filter(x -> {
+                    Row a = Profil.profile(x.get("StationType"));
+                    return a != null && Profil.isGeneral(a.s("AuthorityContent"));
+                }).count();
+                if (generals <= 1) {
+                    throw new IllegalStateException("Impossible de supprimer le dernier administrateur général");
+                }
+            }
+            if (!Confirm("Supprimer le compte « " + e.str("Name") + " » (" + e.str("Memo1") + ") ?\n"
+                + "Il ne pourra plus se connecter ; l'historique de ses opérations est conservé.")) {
+                return;
+            }
+            Row obj = Row.of("EmployeeID", e.get("EmployeeID"), "StationID", e.get("StationID"));
+            CustomerRespone r = BaseFunction.HttpPost(IniInfo.Center + "ServerDeal/DeleteEmployee", Wire.json(obj));
+            if (!r.Result()) {
+                throw new IllegalStateException(BaseFunction.DecryptByAES(r.Mess()));
+            }
+            DowLoadEmp();
+            MessageBox("Compte supprimé");
+            Close("OK");
         } catch (RuntimeException ex) {
             MessageBox(ex.getMessage());
         }

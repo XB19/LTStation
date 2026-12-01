@@ -85,7 +85,7 @@ public class ExtendCardController extends ServerDealBase {
     }
 
     private Row login(String user, String password) {
-        Row emp = db.first("Employees", "{Address} = :u AND {Memo} = :p AND {IsUsing} = true", p("u", user, "p", password));
+        Row emp = db.first("Employees", "{Address} = :u AND {Memo} = :p AND {IsUsing} IS NOT FALSE", p("u", user, "p", password));
         if (emp == null) {
             throw fail("L'utilisateur n'existe pas");
         }
@@ -132,7 +132,7 @@ public class ExtendCardController extends ServerDealBase {
         try {
             List<Row> out = new ArrayList<>();
             for (Row s : stations(req(body).i("CompanyID"))) {
-                for (Row e : db.list("Employees", "{StationID} = :s AND {IsUsing} = true ORDER BY {EmployeeID}", p("s", s.i("StationID")))) {
+                for (Row e : db.list("Employees", "{StationID} = :s AND {IsUsing} IS NOT FALSE ORDER BY {EmployeeID}", p("s", s.i("StationID")))) {
                     out.add(Row.of("EmployeeID", e.i("EmployeeID"), "Name", e.str("Name"), "StationID", s.i("StationID"), "StationName", s.str("Name"),
                         "Password", e.str("Memo"), "IssueAuth", e.str("AuthID"), "Phone", e.str("Telephone")));
                 }

@@ -305,7 +305,7 @@ public class ServerDealSyncController extends ServerDealBase {
         try {
             Row modal = req(body);
             Row st = stationByCode(modal.str("Code"));
-            Sugar.Page pg = db.page("Employees", "{StationID} = :s", p("s", st.i("StationID")), "{EmployeeID}", modal.i("Start"), 100);
+            Sugar.Page pg = db.page("Employees", "{StationID} = :s AND {IsUsing} IS NOT FALSE", p("s", st.i("StationID")), "{EmployeeID}", modal.i("Start"), 100);
             List<Row> list = ent("Employees", pg.rows());
             for (Row item : list) {
                 item.put("Birthday", Conv.toDateTime(item.get("Birthday")).format(Conv.STD));

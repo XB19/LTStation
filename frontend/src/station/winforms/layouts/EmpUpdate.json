@@ -3,7 +3,7 @@
  "title": "Employee Update",
  "size": [
   273,
-  351
+  395
  ],
  "controls": [
   {
@@ -58,7 +58,10 @@
    "dock": null,
    "visible": true,
    "z": 1,
-   "order": 1
+   "order": 1,
+   "init": {
+    "PasswordChar": true
+   }
   },
   {
    "name": "LoginName",
@@ -210,7 +213,7 @@
    "parent": "skinCaptionPanel1",
    "loc": [
     158,
-    271
+    316
    ],
    "size": [
     102,
@@ -278,6 +281,27 @@
    "visible": true,
    "z": 13,
    "order": 13
+  },
+  {
+   "name": "DeleteButton",
+   "type": "SkinButton",
+   "parent": "skinCaptionPanel1",
+   "loc": [
+    7,
+    316
+   ],
+   "size": [
+    102,
+    37
+   ],
+   "text": "Delete",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 0,
+   "style": {
+    "back": "transparent"
+   }
   }
  ],
  "columns": {},
@@ -287,6 +311,9 @@
   },
   "$this": {
    "Load": "EmpUpdate_Load"
+  },
+  "DeleteButton": {
+   "Click": "DeleteButton_Click"
   }
  },
  "menus": {}

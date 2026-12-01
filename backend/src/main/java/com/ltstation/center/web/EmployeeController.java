@@ -62,7 +62,7 @@ public class EmployeeController {
                 + "e.station_id, s.name station_name, a.name post_name FROM employees e "
                 + "LEFT JOIN stations s ON s.station_id = e.station_id "
                 + "LEFT JOIN authority_mess a ON CAST(a.user_id_mess AS text) = e.post_code "
-                + "WHERE e.is_using = true AND e.station_id IN (:s) ORDER BY e.employee_id",
+                + "WHERE e.is_using IS NOT FALSE AND e.station_id IN (:s) ORDER BY e.employee_id",
                 Map.of("s", scope.scopedStations(user, regionId, cityId, stationId)));
     }
 

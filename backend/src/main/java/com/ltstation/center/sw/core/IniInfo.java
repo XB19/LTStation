@@ -26,20 +26,20 @@ public final class IniInfo {
     /** Fichier de réglages (hors git : il peut contenir des clés de services tiers). */
     public static volatile Path FILE = Path.of("station", "StationSoftware.properties");
 
-    /** Valeurs d'origine de StationSoftware.exe.Config (les clés de services tiers sont laissées vides). */
+    /** Valeurs de départ de StationSoftware.properties (boîtiers à 6 chiffres sans décimales, validés en station ; clés de services tiers vides). */
     public static final Map<String, String> DEFAULTS = new LinkedHashMap<>();
 
     static {
         DEFAULTS.put("SystemType", "0");
         DEFAULTS.put("NormalType", "0");
-        DEFAULTS.put("MoneyFormat", "2");
+        DEFAULTS.put("MoneyFormat", "0");
         DEFAULTS.put("VolumeFormat", "2");
-        DEFAULTS.put("PriceFormat", "2");
+        DEFAULTS.put("PriceFormat", "0");
         DEFAULTS.put("ReportType", "0");
         DEFAULTS.put("Center", "http://localhost:8080/");
         DEFAULTS.put("TransactionType", "1");
         DEFAULTS.put("SupervisionType", "0");
-        DEFAULTS.put("DigitsType", "1");
+        DEFAULTS.put("DigitsType", "0");
         DEFAULTS.put("NonLevel", "false");
         DEFAULTS.put("ScoreDeal", "0");
         DEFAULTS.put("CreditPayAdvance", "1");
@@ -298,7 +298,7 @@ public final class IniInfo {
         clientSecret = setting("clientSecret");
         uid = setting("uid");
         Language = setting("Language") == null ? "fr-FR" : setting("Language");
-        Mradio = i("MoneyFormat", 2);
+        Mradio = i("MoneyFormat", 0);
         int[] mf = formatOf(Mradio);
         MFormat = mf[0];
         MoneyFormat = pattern(mf[1]);
@@ -307,7 +307,7 @@ public final class IniInfo {
         int[] vf = formatOf(Vradio);
         VFormat = vf[0];
         VolumeFormat = pattern(vf[1]);
-        Pradio = i("PriceFormat", 2);
+        Pradio = i("PriceFormat", 0);
         int[] pf = formatOf(Pradio);
         PFormat = pf[0];
         PriceFormat = pattern(pf[1]);

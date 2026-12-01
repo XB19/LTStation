@@ -240,7 +240,18 @@ public class ServerDealCardController extends ServerDealBase {
         try (Sugar.Tx tx = db.begin()) {
             try {
                 Row g = req(body);
-                g.put("Alias", g.get("Name"));
+                String name = g.str("Name").trim();
+                String code = g.str("Code").trim();
+                if (!code.matches("^\\d{1,4}$")) {
+                    throw fail("Code énergie : 4 chiffres au plus");
+                }
+                if (name.isEmpty() || name.length() > 30) {
+                    throw fail("Nom de l'énergie : 30 caractères au plus");
+                }
+                g.put("Code", code);
+                g.put("Name", name);
+                // Alias (10 caractères dans la base) : nom raccourci, le nom complet reste dans Name
+                g.put("Alias", name.length() > 10 ? name.substring(0, 10) : name);
                 db.insert("GradeSpecifics", g);
                 tx.commit();
                 return okEmpty();
@@ -316,6 +327,8 @@ public class ServerDealCardController extends ServerDealBase {
                         modal.put("CenterLogin", false);
                     }
                     modal.remove("KeepCenterLogin");
+                    // Compte actif : sans cela le Center ne l'affiche pas (liste « is_using = true »)
+                    modal.put("IsUsing", true);
                     db.insert("Employees", modal);
                     Row acc = db.first("GPRSAccount", "{UserName} = :u AND {Password} = :pw",
                         p("u", modal.str("Address"), "pw", modal.str("Memo")));
@@ -332,6 +345,37 @@ public class ServerDealCardController extends ServerDealBase {
                         db.deleteEntity("GPRSAccount", acc);
                     }
                 }
+                tx.commit();
+                return okEmpty();
+            } catch (Exception ex) {
+                tx.rollback();
+                return err(ex);
+            }
+        }
+    }
+
+    /**
+     * Suppression d'un employé depuis la station (comme la suppression du Center) : compte désactivé (is_using = false),
+     * accès au Center retiré, version des employés incrémentée ; l'historique reste.
+     */
+    @RequestMapping("/DeleteEmployee")
+    public String DeleteEmployee(@RequestBody(required = false) String body) {
+        try (Sugar.Tx tx = db.begin()) {
+            try {
+                Row modal = req(body);
+                Row ep = db.first("Employees", "{EmployeeID} = :e AND {StationID} = :s", p("e", modal.i("EmployeeID"), "s", modal.i("StationID")));
+                if (ep == null) {
+                    throw fail("L'utilisateur n'existe pas");
+                }
+                ep.put("IsUsing", false);
+                ep.put("CenterLogin", false);
+                db.update("Employees", ep);
+                Row acc = db.first("GPRSAccount", "{UserName} = :u AND {Password} = :pw", p("u", ep.str("Address"), "pw", ep.str("Memo")));
+                if (acc != null) {
+                    db.deleteEntity("GPRSAccount", acc);
+                }
+                db.jdbc().update("UPDATE data_versions SET employee = employee + 1, employee_time = now() "
+                    + "WHERE data_version_id = (SELECT min(data_version_id) FROM data_versions)", java.util.Map.of());
                 tx.commit();
                 return okEmpty();
             } catch (Exception ex) {

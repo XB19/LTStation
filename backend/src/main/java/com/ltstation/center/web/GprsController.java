@@ -152,7 +152,7 @@ public class GprsController {
         }
         if (Objects.equals(c.get("typeId"), 1)) {
             // Compte employé : l'identifiant est aussi stocké dans Address / Memo de l'employé
-            db.update("UPDATE employees SET address = :n, memo = :p WHERE address = :on AND memo = :op AND is_using = true",
+            db.update("UPDATE employees SET address = :n, memo = :p WHERE address = :on AND memo = :op AND is_using IS NOT FALSE",
                     Db.p("n", f.userName(), "p", f.password(), "on", c.get("userName"), "op", c.get("password")));
         }
         db.update("UPDATE gprs_account SET user_name = :n, password = :p WHERE id = :id", Db.p("n", f.userName(), "p", f.password(), "id", id));
