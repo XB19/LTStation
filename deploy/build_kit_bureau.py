@@ -44,6 +44,12 @@ def main():
     shutil.copy2(STATION_KIT_KEYS, FILES)
     copy_text(os.path.join(SRC, "installer-bureau.ps1"), os.path.join(FILES, "installer-bureau.ps1"), bom=True)
     copy_text(os.path.join(SRC, "site-acces-bureaux.ps1"), os.path.join(OUT, "station", "site-acces-bureaux.ps1"), bom=True)
+    copy_text(os.path.join(SRC, "site-acces-bureaux-ssl.ps1"), os.path.join(OUT, "station", "site-acces-bureaux-ssl.ps1"), bom=True)
+    # Certificat SSL de la station (deploy/out/ssl-station, hors git) : utilisé par site-acces-bureaux-ssl.ps1
+    for f in ("server.crt", "server.key"):
+        src = os.path.join(HERE, "out", "ssl-station", f)
+        if os.path.exists(src):
+            shutil.copy2(src, os.path.join(OUT, "station", f))
     copy_text(os.path.join(SRC, "INSTALLER-BUREAU.bat"), os.path.join(OUT, "INSTALLER-BUREAU.bat"))
     copy_text(os.path.join(SRC, "LISEZ-MOI-BUREAU.txt"), os.path.join(OUT, "LISEZ-MOI-BUREAU.txt"), bom=True)
     print("Kit des postes de bureau prêt :", OUT)

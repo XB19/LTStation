@@ -4,6 +4,12 @@ import dayjs from 'dayjs'
 import { http } from '../../api/http'
 import Win from './Win'
 import WinForm, { getLayout, tr, type Ctrl, type GridProps, type Option } from './WinForm'
+import ScaledGrid from './ScaledGrid'
+
+/** Conteneurs dont les fenêtres intégrées sont disposées en grille agrandie (taille d'origine de la tuile). */
+const GRIDS: Record<string, { form: string; cols: number; w: number; h: number }> = {
+  GunPage: { form: 'Nozzle', cols: 3, w: 238, h: 251 },
+}
 
 /**
  * Fenêtre du logiciel Station dont la logique s'exécute sur le serveur (/api/sw/form) : la mise en
@@ -577,10 +583,15 @@ export default function RemoteForm({ form, args, onClose, onOpen, parent, attach
         autoComplete={Object.fromEntries(Object.entries(ctl).filter(([, pr]) => Array.isArray(pr.AutoCompleteCustomSource))
           .map(([n, pr]) => [n, (pr.AutoCompleteCustomSource as unknown[]).map(String)]))}
         timeOnly={layout.controls.filter((c) => ctl[c.name]?.Format === 'Time').map((c) => c.name)}
-        extra={{ ...extra, ...Object.fromEntries(Object.entries(embeds).map(([into, list]) => [into, <div key={into} className="wf-embeds">
-          {list.map((e) => <RemoteForm key={e.id} form={e.form} attachId={e.id} parent={idRef.current} framed={false} onOpen={onOpen}
-            onClose={() => setEmbeds((x) => ({ ...x, [into]: (x[into] ?? []).filter((y) => y.id !== e.id) }))} />)}
-        </div>])) }} onMenu={(item) => { const h = on(item, 'Click'); if (h) fire(h, item, {}) }}
+        extra={{ ...extra, ...Object.fromEntries(Object.entries(embeds).map(([into, list]) => {
+          const tiles = list.map((e) => <RemoteForm key={e.id} form={e.form} attachId={e.id} parent={idRef.current} framed={false} onOpen={onOpen}
+            onClose={() => setEmbeds((x) => ({ ...x, [into]: (x[into] ?? []).filter((y) => y.id !== e.id) }))} />)
+          // Tuiles des pistolets : trois par ligne, centrées et agrandies à la taille de l'onglet
+          const grid = GRIDS[into]
+          return [into, grid && list.every((e) => e.form === grid.form)
+            ? <ScaledGrid key={into} cols={grid.cols} itemW={grid.w} itemH={grid.h}>{tiles}</ScaledGrid>
+            : <div key={into} className="wf-embeds">{tiles}</div>]
+        })) }} onMenu={(item) => { const h = on(item, 'Click'); if (h) fire(h, item, {}) }}
         styles={styles} images={images} backgrounds={backgrounds} keepPager
         onCtlEvent={(name, ev) => { const h = on(name, ev); if (h) fire(h, name, {}) }}
         tab={tabs} onTab={onTab}

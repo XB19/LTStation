@@ -320,3 +320,7 @@ input.wf-ro {
   flex: 0 1 auto;
   min-width: 90px;
 }
+
+/* Grille agrandie des tuiles (pistolets) : occupe tout l'onglet, tuiles centrées */
+.wfc-extra > .wf-scaled-grid, .wf-scaled-grid { width: 100%; height: 100%; overflow: auto; box-sizing: border-box; }
+.wf-scaled-cell > .wfc-root { border-radius: 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, .08), 0 2px 8px rgba(15, 23, 42, .1); }
