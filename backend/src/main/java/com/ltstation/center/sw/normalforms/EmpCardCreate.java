@@ -65,7 +65,7 @@ public class EmpCardCreate extends SwForm {
         try {
             icdev = Mifare.rf_init(0, 9600);
             if (icdev <= 0) {
-                throw new IllegalStateException(L("CardReaderDisconnect"));
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardReaderDisconnect")));
             }
             Mifare.Select(icdev);
             if (Mifare.rf_authentication_key(icdev, 0, 4, Mifare.Key()) != 0) {

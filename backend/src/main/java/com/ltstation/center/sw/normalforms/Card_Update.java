@@ -31,7 +31,7 @@ public class Card_Update extends CardFormBase {
         try {
             icdev = Mifare.rf_init(0, 9600);
             if (icdev <= 0) {
-                throw new IllegalStateException(L("CardReaderDisconnect"));
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardReaderDisconnect")));
             }
             Mifare.Select(icdev);
             if (Mifare.rf_authentication_key(icdev, 0, 20, Mifare.Key()) != 0) {

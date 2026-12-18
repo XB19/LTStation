@@ -9,6 +9,12 @@ spring:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:center}
     username: ${DB_USER:postgres}
     password: ${DB_PASSWORD:}
+    # Peu de connexions gardées ouvertes : la base de la station est partagée par tous les postes de bureau
+    # (PostgreSQL : 100 connexions au plus par défaut)
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:6}
+      minimum-idle: ${DB_POOL_MIN_IDLE:1}
+      idle-timeout: 120000
   jpa:
     open-in-view: false
     hibernate:
@@ -32,6 +38,8 @@ station:
     url: jdbc:postgresql://${STATION_DB_HOST:${DB_HOST:localhost}}:${STATION_DB_PORT:${DB_PORT:5432}}/${STATION_DB_NAME:station}
     username: ${STATION_DB_USER:${DB_USER:postgres}}
     password: ${STATION_DB_PASSWORD:${DB_PASSWORD:}}
+    pool-max: ${DB_POOL_MAX:6}
+    pool-min-idle: ${DB_POOL_MIN_IDLE:1}
 
 server:
   port: ${SERVER_PORT:8080}

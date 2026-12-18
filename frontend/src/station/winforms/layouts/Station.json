@@ -662,6 +662,9 @@
   },
   "Equipment": {
    "Click": "CardMake_Click"
+  },
+  "ChangePwdItem": {
+   "Click": "BaseMessage_Click"
   }
  },
  "menus": {
@@ -1147,6 +1150,13 @@
        "name": "EmpLoginItem",
        "type": "ToolStripMenuItem",
        "text": "Emp Login",
+       "visible": true,
+       "items": []
+      },
+      {
+       "name": "ChangePwdItem",
+       "type": "ToolStripMenuItem",
+       "text": "Change My Password",
        "visible": true,
        "items": []
       },

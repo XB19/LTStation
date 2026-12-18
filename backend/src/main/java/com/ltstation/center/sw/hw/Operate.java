@@ -21,6 +21,8 @@ public class Operate {
     public static final String NOT_CONNECTED = "6";
 
     private Card card;
+    private String connectedOn = "";
+    private CardTerminal connectedTerminal;
     private CardChannel channel;
 
     static {
@@ -58,23 +60,120 @@ public class Operate {
         return names.isEmpty() ? null : names.toArray(new String[0]);
     }
 
-    /** Connexion à la carte posée sur le lecteur nommé (protocole T=0 ou T=1). */
+    /**
+     * Lecteur réellement branché correspondant au nom attendu. Le nom exact est préféré ; sinon (autre modèle
+     * d'ACR1281, ex. ACR1281U, ou numéro différent « PICC 1 » quand plusieurs lecteurs sont branchés) l'interface
+     * sans contact (PICC) d'un lecteur ACS, puis tout lecteur qui n'est pas une interface SAM.
+     */
+    static String resolve(String readerName, List<String> names) {
+        if (names.contains(readerName)) {
+            return readerName;
+        }
+        String up = readerName == null ? "" : readerName.toUpperCase();
+        boolean wantPicc = up.contains("PICC");
+        for (String n : names) {
+            String u = n.toUpperCase();
+            if (wantPicc && u.contains("PICC") && (u.contains("ACS") || u.contains("ACR"))) {
+                return n;
+            }
+        }
+        for (String n : names) {
+            if (wantPicc && n.toUpperCase().contains("PICC")) {
+                return n;
+            }
+        }
+        for (String n : names) {
+            String u = n.toUpperCase();
+            if (!u.contains("SAM") && (u.contains("ACS") || u.contains("ACR"))) {
+                return n;
+            }
+        }
+        return names.size() == 1 && !names.get(0).toUpperCase().contains("SAM") ? names.get(0) : readerName;
+    }
+
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(Operate.class);
+
+    /** Cause précise du dernier échec (lecteur absent, pas de carte, carte muette…), affichée avec « lecteur déconnecté ». */
+    private static volatile String lastError = "";
+
+    public static void setLastError(String why) {
+        lastError = why == null ? "" : why;
+        if (!lastError.isEmpty()) {
+            LOG.warn("Lecteur de cartes : {}", lastError);
+        }
+    }
+
+    /** Message d'erreur complété par la cause précise du dernier échec, s'il y en a une. */
+    public static String why(String message) {
+        String w = lastError;
+        return w == null || w.isEmpty() ? message : message + " : " + w;
+    }
+
+    private static boolean present(CardTerminal t) {
+        try {
+            return t.isCardPresent();
+        } catch (CardException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Connexion à la carte posée sur le lecteur nommé (protocole T=0 ou T=1). Si la carte n'est pas sur cette interface
+     * (ex. insérée dans la fente « ICC » au lieu d'être posée sur la zone sans contact « PICC »), l'interface du même
+     * lecteur où la carte se trouve est utilisée ; jamais l'interface SAM.
+     */
     public boolean SCardConnect(String readerName) {
         SCardDisconnect();
-        for (CardTerminal t : terminals()) {
-            if (t.getName().equals(readerName)) {
-                try {
-                    card = t.connect("*");
-                    channel = card.getBasicChannel();
-                    return true;
-                } catch (CardException | RuntimeException e) {
-                    card = null;
-                    channel = null;
-                    return false;
+        setLastError("");
+        List<CardTerminal> all = terminals();
+        List<String> names = new ArrayList<>();
+        for (CardTerminal t : all) {
+            names.add(t.getName());
+        }
+        if (names.isEmpty()) {
+            setLastError("aucun lecteur de cartes vu par l'application (pilote, câble USB, ou relancer LTStation après avoir branché le lecteur)");
+            return false;
+        }
+        String target = resolve(readerName, names);
+        if (!target.equals(readerName)) {
+            LOG.info("Lecteur « {} » absent : utilisation de « {} » (lecteurs : {})", readerName, target, names);
+        }
+        CardTerminal chosen = null;
+        for (CardTerminal t : all) {
+            if (t.getName().equals(target)) {
+                chosen = t;
+            }
+        }
+        if (chosen == null) {
+            setLastError("lecteur « " + readerName + " » introuvable (lecteurs vus : " + names + ")");
+            return false;
+        }
+        if (!present(chosen)) {
+            for (CardTerminal t : all) {
+                if (t != chosen && !t.getName().toUpperCase().contains("SAM") && present(t)) {
+                    LOG.info("Carte absente de « {} », trouvée sur « {} » : lecture sur cette interface", chosen.getName(), t.getName());
+                    chosen = t;
+                    break;
                 }
             }
         }
-        return false;
+        if (!present(chosen)) {
+            setLastError("aucune carte détectée : poser la carte à plat sur le dessus du lecteur (lecteurs vus : " + names + ")");
+            return false;
+        }
+        try {
+            card = chosen.connect("*");
+            channel = card.getBasicChannel();
+            connectedOn = chosen.getName();
+            connectedTerminal = chosen;
+            LOG.info("Carte connectée sur « {} » ({})", chosen.getName(), card.getProtocol());
+            return true;
+        } catch (CardException | RuntimeException e) {
+            card = null;
+            channel = null;
+            setLastError("connexion à la carte impossible sur « " + chosen.getName() + " » : " + e.getMessage());
+            return false;
+        }
     }
 
     public boolean SCardReconnect() {
@@ -110,6 +209,11 @@ public class Operate {
         }
     }
 
+    /** Interface où la carte est connectée (pour les messages d'erreur). */
+    public String where() {
+        return connectedOn.isEmpty() ? "non connectée" : "lue sur « " + connectedOn + " »";
+    }
+
     public boolean connected() {
         return channel != null;
     }
@@ -134,12 +238,33 @@ public class Operate {
             return NOT_CONNECTED;
         }
         apdu = apdu.replace(" ", "").replace("　", "");
-        try {
-            ResponseAPDU r = channel.transmit(new CommandAPDU(SerialClass.strToToHexByte(apdu)));
-            recvData[0] = SerialClass.byteToHexStr(r.getData());
-            return String.format("%02X%02X", r.getSW1(), r.getSW2());
-        } catch (CardException | RuntimeException e) {
-            return NOT_CONNECTED;
+        byte[] bytes = SerialClass.strToToHexByte(apdu);
+        // Windows (« Carte à puce Plug and Play ») accède parfois à la carte juste après sa pose : la commande échoue
+        // (carte réinitialisée ou occupée). On attend un peu, on se reconnecte et on réessaie avant d'abandonner.
+        for (int attempt = 0; attempt < 4; attempt++) {
+            try {
+                ResponseAPDU r = channel.transmit(new CommandAPDU(bytes));
+                recvData[0] = SerialClass.byteToHexStr(r.getData());
+                return String.format("%02X%02X", r.getSW1(), r.getSW2());
+            } catch (CardException | RuntimeException e) {
+                LOG.warn("Commande carte échouée ({}), essai {} : {}", connectedOn, attempt + 1, e.getMessage());
+                if (attempt == 3 || connectedTerminal == null) {
+                    return NOT_CONNECTED;
+                }
+                try {
+                    Thread.sleep(300L * (attempt + 1));
+                    try {
+                        card.disconnect(false);
+                    } catch (CardException | RuntimeException ignored) {
+                        // carte déjà réinitialisée
+                    }
+                    card = connectedTerminal.connect("*");
+                    channel = card.getBasicChannel();
+                } catch (CardException | RuntimeException | InterruptedException e2) {
+                    LOG.warn("Reconnexion à la carte impossible : {}", e2.getMessage());
+                }
+            }
         }
+        return NOT_CONNECTED;
     }
 }

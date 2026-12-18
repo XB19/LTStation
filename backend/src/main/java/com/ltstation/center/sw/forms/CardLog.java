@@ -61,7 +61,7 @@ public class CardLog extends SwForm {
                 }
                 return;
             }
-            throw new IllegalStateException(L("CardReaderDisconnect"));
+            throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardReaderDisconnect")));
         } catch (RuntimeException ex) {
             MessageBox(ex.getMessage());
         }

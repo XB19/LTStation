@@ -50,12 +50,19 @@ public class EmpLost extends SwForm {
     }
 
     public void LostButton_Click() {
-        if (!CardNo.isEmpty()) {
-            Row obj = SW.dto().make("CustomerParam", "Code", IniInfo.Code, "Mess", CardNo);
-            if (BaseFunction.HttpPost(IniInfo.Center + "ServerDeal/EmployeeCardLost", Wire.json(obj)).Result()) {
-                MessageBox(L("OperateSuccess"));
-                Close("OK");
-            }
+        if (CardNo.isEmpty()) {
+            MessageBox("Aucune carte choisie");
+            return;
+        }
+        // Center attend « n° de carte|employé qui fait l'opération » (journal de la carte)
+        Row obj = SW.dto().make("CustomerParam", "Code", IniInfo.Code, "Mess", CardNo + "|" + IniInfo.LoginID);
+        var r = BaseFunction.HttpPost(IniInfo.Center + "ServerDeal/EmployeeCardLost", Wire.json(obj));
+        if (r.Result()) {
+            MessageBox(L("OperateSuccess"));
+            Close("OK");
+        } else {
+            String why = r.Mess() == null || r.Mess().isEmpty() ? "" : BaseFunction.DecryptByAES(r.Mess());
+            MessageBox("Carte non déclarée perdue" + (why.isEmpty() ? "" : " : " + why));
         }
     }
 }

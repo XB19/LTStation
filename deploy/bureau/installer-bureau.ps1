@@ -1,4 +1,4 @@
-# Installation d'un POSTE DE BUREAU LTStation (lance par INSTALLER-BUREAU.bat, en administrateur).
+﻿# Installation d'un POSTE DE BUREAU LTStation (lance par INSTALLER-BUREAU.bat, en administrateur).
 # Le poste travaille sur la base de la station a travers le VPN, avec son lecteur de cartes, sans aucun equipement.
 # Aucun PostgreSQL n'est installe ici. Les acces viennent du fichier ACCES-BUREAUX.txt cree sur le PC de la station.
 $ErrorActionPreference = 'Stop'
@@ -38,6 +38,9 @@ Write-Host 'Station joignable.'
 Step 'Application LTStation Station'
 $app = Get-ChildItem (Join-Path $here 'LTStation Station Setup*.exe') | Sort-Object Name | Select-Object -Last 1
 if (-not $app) { Fail 'installateur de l''application absent du dossier fichiers.' }
+# Mise a jour : LTStation ouvert (fenetre ou serveur cache) bloquerait le remplacement de ses fichiers
+Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*\LTStation Station\*' } | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Seconds 2
 $p = Start-Process -FilePath $app.FullName -ArgumentList '/S' -Wait -PassThru
 if ($p.ExitCode -ne 0) { Fail "l'installation de l'application a echoue (code $($p.ExitCode))." }
 
@@ -63,6 +66,22 @@ foreach ($kl in $add) {
     if ($i -ge 0) { $lines[$i] = $kl } else { $lines.Add($kl) }
 }
 [IO.File]::WriteAllLines($props, $lines.ToArray(), $utf8)
+
+# ---------------------------------------------------------------- 4. Lecteur de cartes
+Step 'Lecteur de cartes (service Cartes a puce de Windows)'
+try {
+    Set-Service SCardSvr -StartupType Automatic
+    Start-Service SCardSvr -ErrorAction SilentlyContinue
+    Write-Host '  service Cartes a puce : demarrage automatique'
+} catch { Write-Host "  service Cartes a puce non modifie : $($_.Exception.Message)" -ForegroundColor Yellow }
+$rd = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -match 'ACR1281|ACS' })
+if ($rd.Count -eq 0) {
+    Write-Host '  lecteur ACS non branche : le brancher puis relancer LTStation.' -ForegroundColor Yellow
+} elseif (@($rd | Where-Object { $_.Status -ne 'OK' }).Count -gt 0) {
+    Write-Host '  lecteur ACS present mais SANS PILOTE : installer le pilote ACS (www.acs.com.hk, ACR1281U, PC/SC Driver).' -ForegroundColor Yellow
+} else {
+    Write-Host '  lecteur ACS pret'
+}
 
 Step 'Termine'
 Write-Host 'Poste de bureau installe. Lancez LTStation Station avec l''icone du bureau' -ForegroundColor Green

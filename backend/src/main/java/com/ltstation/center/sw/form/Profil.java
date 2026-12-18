@@ -187,7 +187,7 @@ public final class Profil {
 
     // ------------------------------------------------------------ fenêtres
 
-    private static final Set<String> COMMON = Set.of("Login", "Station", "PWDInput", "ProBar");
+    private static final Set<String> COMMON = Set.of("Login", "Station", "PWDInput", "ProBar", "ChangeMyPassword");
 
     private static final Set<String> SAISIE_FORMS = Set.of("CardMake", "CardUpDate", "CardLost", "EmpLost", "CardChange", "Deposit",
         // CardWorkOrder : « Historique des ordres » des fenêtres de carte (ordre de travail des cartes employé)
@@ -318,10 +318,10 @@ public final class Profil {
         "TopCommunication", "GetOilTransaction", "Relieve",
         "ExtentTool", "AppItem", "RFIDItem", "PriceDisplay", "DisplayPay", "RegisiterValid", "VirtueScore", "CarNoManager", "CarNoVerify",
         "SurveillanceCamera", "OtherSet", "LogSet",
-        "TopUserCheck", "UserList");
+        "TopUserCheck", "UserList", "ChangePwdItem");
 
     /** Changer d'employé et Quitter restent toujours accessibles (menu Paramètres système). */
-    private static final List<String> ALWAYS = List.of("TopSystemSeting", "EmpLoginItem", "ExitItem");
+    private static final List<String> ALWAYS = List.of("TopSystemSeting", "EmpLoginItem", "ChangePwdItem", "ExitItem");
 
     private static final List<String> SAISIE_MAIN = List.of("CardMake", "CardUpDate", "CardLost", "CardChange", "Deposit", "CardSearch",
         "TransactionSearch", "TopStationManager", "TransactionR");
@@ -367,6 +367,10 @@ public final class Profil {
             return;
         }
         String name = url.substring(url.lastIndexOf('/') + 1);
+        // Chacun peut changer son propre mot de passe, quel que soit son profil
+        if ("ChangeEmployeePassword".equals(name)) {
+            return;
+        }
         if (MONEY_CALLS.contains(name) || m == Mode.CONSULTATION && !readCall(name)) {
             LOG.info("Appel {} refusé au profil {}", name, m);
             throw new com.ltstation.center.sw.web.SwException(refused(m));

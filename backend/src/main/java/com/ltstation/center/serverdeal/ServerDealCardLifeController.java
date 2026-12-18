@@ -158,7 +158,8 @@ public class ServerDealCardLifeController extends ServerDealBase {
                 Row st = db.first("Stations", "{Code} = :c", p("c", modal.str("Code")));
                 String[] a = modal.s("Mess").split("\\|", -1);
                 String asn = a[0];
-                String empId = a[1];
+                // Employé qui fait l'opération ; anciens postes qui n'envoient que le n° de carte : titulaire de la carte
+                String empId = a.length > 1 && !a[1].isBlank() ? a[1] : "";
                 if (st == null) {
                     throw fail("Requête illégale");
                 }
@@ -168,10 +169,13 @@ public class ServerDealCardLifeController extends ServerDealBase {
                     db.update("EmployeeCardInfos", info);
                     bump("Employee", "White");
                 }
-                Row emp = db.first("Employees", "{EmployeeID} = :e", p("e", Integer.parseInt(empId)));
                 if (info == null) {
-                    throw fail(NULL_REF);
+                    throw fail("Carte inconnue : " + asn);
                 }
+                if (empId.isEmpty()) {
+                    empId = info.str("EmployeeID");
+                }
+                Row emp = db.first("Employees", "{EmployeeID} = :e", p("e", Integer.parseInt(empId)));
                 deal.addAccountLog(String.valueOf(info.i("CustomerAccountID")), 0.0, asn, 0.0, 3, BigDecimal.ZERO, 0.0, emp, 1, nowStr(),
                     st.i("StationID"));
                 tx.commit();

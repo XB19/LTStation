@@ -149,7 +149,7 @@ public class CardUpDate extends CardFormBase {
         try {
             String[] res = {""};
             if (!CardWrite.ReadPinID(res)) {
-                throw new IllegalStateException(L("CardReaderDisconnect"));
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardReaderDisconnect")));
             }
             if (res[0].equals("01")) {
                 ShowDialog("PWDInput", r -> { }, "BtnName", name);

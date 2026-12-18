@@ -86,7 +86,7 @@ public class CardBuild extends CardFormBase {
             icdev = Mifare.rf_init(0, 9600);
             CardBuildLog.info("Init");
             if (icdev <= 0) {
-                throw new IllegalStateException(L("CardReaderDisconnect"));
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardReaderDisconnect")));
             }
             Mifare.Select(icdev);
             int num2 = Mifare.rf_authentication_key(icdev, 0, 4, Mifare.Key());

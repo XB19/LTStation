@@ -355,6 +355,50 @@ public class ServerDealCardController extends ServerDealBase {
     }
 
     /**
+     * Changement de son propre mot de passe par l'employé (fenêtre « Changer mon mot de passe ») : le mot de passe actuel
+     * doit correspondre ; le compte de connexion au Center éventuel suit ; version des employés incrémentée.
+     */
+    @RequestMapping("/ChangeEmployeePassword")
+    public String ChangeEmployeePassword(@RequestBody(required = false) String body) {
+        try (Sugar.Tx tx = db.begin()) {
+            try {
+                Row modal = req(body);
+                String old = modal.str("OldPassword");
+                String pw = modal.str("NewPassword");
+                Row ep = db.first("Employees", "{EmployeeID} = :e AND {StationID} = :s AND {IsUsing} IS NOT FALSE",
+                    p("e", modal.i("EmployeeID"), "s", modal.i("StationID")));
+                if (ep == null) {
+                    throw fail("L'utilisateur n'existe pas");
+                }
+                if (!old.equals(ep.str("Memo"))) {
+                    throw fail("Mot de passe actuel incorrect");
+                }
+                if (pw.length() < 6 || pw.length() > 50 || pw.chars().anyMatch(Character::isWhitespace)) {
+                    throw fail("Le nouveau mot de passe doit faire de 6 à 50 caractères, sans espace");
+                }
+                if (db.any("Employees", "{StationID} = :s AND {Address} = :a AND {Memo} = :m AND {EmployeeID} <> :e",
+                    p("s", ep.i("StationID"), "a", ep.str("Address"), "m", pw, "e", ep.i("EmployeeID")))) {
+                    throw fail("Mot de passe refusé : choisissez-en un autre");
+                }
+                Row acc = db.first("GPRSAccount", "{UserName} = :u AND {Password} = :pw", p("u", ep.str("Address"), "pw", old));
+                ep.put("Memo", pw);
+                db.update("Employees", ep);
+                if (acc != null) {
+                    acc.put("Password", pw);
+                    db.update("GPRSAccount", acc);
+                }
+                db.jdbc().update("UPDATE data_versions SET employee = employee + 1, employee_time = now() "
+                    + "WHERE data_version_id = (SELECT min(data_version_id) FROM data_versions)", java.util.Map.of());
+                tx.commit();
+                return okEmpty();
+            } catch (Exception ex) {
+                tx.rollback();
+                return err(ex);
+            }
+        }
+    }
+
+    /**
      * Suppression d'un employé depuis la station (comme la suppression du Center) : compte désactivé (is_using = false),
      * accès au Center retiré, version des employés incrémentée ; l'historique reste.
      */

@@ -77,9 +77,15 @@ public class DataSourceConfig {
     }
 
     @Bean
-    public HikariDataSource stationDataSource(@Qualifier("stationDataSourceProperties") DataSourceProperties props) {
+    public HikariDataSource stationDataSource(@Qualifier("stationDataSourceProperties") DataSourceProperties props,
+                                              @org.springframework.beans.factory.annotation.Value("${station.datasource.pool-max:6}") int max,
+                                              @org.springframework.beans.factory.annotation.Value("${station.datasource.pool-min-idle:1}") int minIdle) {
         HikariDataSource ds = props.initializeDataSourceBuilder().type(HikariDataSource.class).build();
         ds.setPoolName("station");
+        // Base partagée par la station et tous les postes de bureau : peu de connexions gardées ouvertes
+        ds.setMaximumPoolSize(max);
+        ds.setMinimumIdle(minIdle);
+        ds.setIdleTimeout(120000);
         return ds;
     }
 

@@ -643,6 +643,7 @@ public class Station extends SwForm {
             case "RegisiterValid" -> ShowDialog("NozValid", r -> { });
             case "TankPortItem" -> ShowDialog("TankPortMonitor", r -> { });
             case "EmpLoginItem" -> ShowDialog("Login", r -> TypeSwitch(IniInfo.LoginType));
+            case "ChangePwdItem" -> ShowDialog("ChangeMyPassword", r -> { });
             case "TransactionR" -> ShowDialog("OilTransacation", r -> { });
             case "StockManager" -> ShowDialog("StockManager", r -> { });
             case "DailyR" -> ShowDialog("RDaily", r -> { }, "ID", 0);

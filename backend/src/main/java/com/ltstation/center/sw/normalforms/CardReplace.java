@@ -82,7 +82,7 @@ public class CardReplace extends SwForm {
         try {
             icdev = Mifare.rf_init(0, 9600);
             if (icdev <= 0) {
-                throw new IllegalStateException(L("CardReaderDisconnect"));
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardReaderDisconnect")));
             }
             Mifare.WriteCard(icdev, asn);
             Mifare.rf_exit(icdev);

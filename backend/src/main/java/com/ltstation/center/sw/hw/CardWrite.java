@@ -1032,8 +1032,8 @@ public final class CardWrite {
         userOut[0] = user;
         Account[0] = "";
         String[] recv = {""};
-        operate.ScardCommand(cmdSelectEtAID, recv);
-        operate.ScardCommand(cmdReadPublicInfo, recv);
+        String swSelect = operate.ScardCommand(cmdSelectEtAID, recv);
+        String swRead = operate.ScardCommand(cmdReadPublicInfo, recv);
         String r = recv[0];
         if (r.length() > 56) {
             user.IssueID = r.substring(0, 16);
@@ -1053,6 +1053,10 @@ public final class CardWrite {
                 }
             }
             return true;
+        }
+        if (operate.connected()) {
+            Operate.setLastError("la carte ne répond pas (carte vierge, mal posée ou d'un autre type ; " + operate.where()
+                + " ; codes " + swSelect + "/" + swRead + (r.isEmpty() ? "" : " ; réponse « " + r + " »") + ")");
         }
         return false;
     }

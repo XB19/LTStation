@@ -82,7 +82,7 @@ public class CreatePSAM extends SwForm {
     public void CardMake_Click() {
         try {
             if (!operate.SCardConnect(c("Reader").Text())) {
-                throw new IllegalStateException(L("CardReaderDisconnect"));
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardReaderDisconnect")));
             }
             sTransferKey = c("Encrypt").Text();
             if (sTransferKey.length() != 32) {
@@ -248,7 +248,7 @@ public class CreatePSAM extends SwForm {
     public void CreatePSAM_Load() {
         try {
             if (!GetReader()) {
-                throw new IllegalStateException(L("CardReaderDisconnect"));
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardReaderDisconnect")));
             }
             Init();
         } catch (RuntimeException e) {

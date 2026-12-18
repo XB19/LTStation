@@ -296,7 +296,7 @@ public class CardMake extends CardFormBase {
                     throw new IllegalStateException(L("PlSSelectCardType"));
                 }
                 if (!operate.SCardConnect(CardWrite.READER)) {
-                    throw new IllegalStateException(L("CardReaderDisconnect"));
+                    throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardReaderDisconnect")));
                 }
                 String sPublicInfo = PrepareBuildInfo(cardMessage);
                 if (sPublicInfo == null) {
@@ -1014,10 +1014,17 @@ public class CardMake extends CardFormBase {
     }
 
     private void Card_Init() {
+        // « Initialiser » efface tout le contenu de la carte (solde compris) : confirmation si la carte est déjà une carte LTStation
+        String[] asn = {""};
+        if (CardWrite.ReadCardAsn(asn) && !asn[0].isBlank()
+            && !Confirm("Cette carte contient déjà des données (carte n° " + asn[0] + ").\n« Initialiser » efface TOUT son contenu, solde compris.\n"
+                + "Ne l'utilisez que pour une carte neuve ou à refaire. Continuer ?")) {
+            return;
+        }
         Operate op = new Operate();
         try {
             if (!op.SCardConnect(CardWrite.READER)) {
-                throw new IllegalStateException(L("CardReaderDisconnect"));
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardReaderDisconnect")));
             }
             switch (Ini_CardSelect) {
                 case 1 -> {

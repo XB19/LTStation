@@ -114,7 +114,7 @@ public class CardChange extends SwForm {
         Operate operate = new Operate();
         try {
             if (!operate.SCardConnect(CardWrite.READER)) {
-                throw new IllegalStateException(L("CardReaderDisconnect"));
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardReaderDisconnect")));
             }
             String asn = c("CardAsn").Text();
             String sPublicInfo = PrepareBuildInfo(asn, info);
@@ -253,7 +253,7 @@ public class CardChange extends SwForm {
         Operate operate = new Operate();
         try {
             if (!operate.SCardConnect(CardWrite.READER)) {
-                throw new IllegalStateException(L("CardReaderDisconnect"));
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardReaderDisconnect")));
             }
             switch (Ini_CardSelect) {
                 case 1 -> {
