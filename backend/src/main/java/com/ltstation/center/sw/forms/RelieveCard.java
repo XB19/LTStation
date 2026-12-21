@@ -30,7 +30,7 @@ public class RelieveCard extends SwForm {
                 ReadGrey();
                 return;
             }
-            throw new IllegalStateException(L("ReadCardFailed"));
+            throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("ReadCardFailed")));
         } catch (RuntimeException ex) {
             MessageBox(ex.getMessage());
         }
@@ -73,7 +73,9 @@ public class RelieveCard extends SwForm {
             if (c("Amount").Text().isEmpty()) {
                 if (Confirm(L("DealGreyFore"))) {
                     List<String> list = new ArrayList<>();
-                    CardWrite.ReadKeyFromDBNotChange(list);
+                    if (!CardWrite.ReadKeyFromDBNotChange(list)) {
+                        throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("GetSecretError")));
+                    }
                     if (!CardWrite.WriteGreyUnlock("0", c("TidBox").Text(), Pwd, list.get(15), new String[1])) {
                         throw new IllegalStateException("Failed");
                     }
@@ -86,7 +88,9 @@ public class RelieveCard extends SwForm {
                     throw new IllegalStateException(L("AmountError"));
                 }
                 List<String> list2 = new ArrayList<>();
-                CardWrite.ReadKeyFromDBNotChange(list2);
+                if (!CardWrite.ReadKeyFromDBNotChange(list2)) {
+                    throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("GetSecretError")));
+                }
                 if (!CardWrite.WriteGreyUnlock(c("Amount").Text(), c("TidBox").Text(), Pwd, list2.get(15), new String[1])) {
                     throw new IllegalStateException("Failed");
                 }

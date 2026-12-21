@@ -123,7 +123,7 @@ public class CardChange extends SwForm {
             }
             List<String> list = new ArrayList<>();
             if (!CardWrite.ReadKeysFromDB(list)) {
-                throw new IllegalStateException(L("GetSecretError"));
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("GetSecretError")));
             }
             for (int i = 0; i < 20; i++) {
                 String master = i == 6 || i == 11 ? BaseFunction.fnGetDeriveKey(list.get(i), BaseFunction.CON_BIN) : list.get(i);
@@ -138,12 +138,12 @@ public class CardChange extends SwForm {
                 }
                 case 1 -> {
                     if (!personalize(operate, info, asn, () -> CardIssue.WriteDataFlying(operate, sPublicInfo, keys))) {
-                        throw new IllegalStateException(L("CardWriteError"));
+                        throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardWriteError")));
                     }
                 }
                 case 2 -> {
                     if (!personalize(operate, info, asn, () -> CardIssue.WriteDataToDHCard(operate, IniInfo.DHTransferKey, sPublicInfo, keys))) {
-                        throw new IllegalStateException(L("CardWriteError"));
+                        throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardWriteError")));
                     }
                 }
                 default -> {
@@ -171,7 +171,7 @@ public class CardChange extends SwForm {
         try {
             apdus.run();
             if (!WriteCard(operate, asn, info)) {
-                throw new IllegalStateException(L("CardWriteError"));
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardWriteError")));
             }
             return true;
         } catch (RuntimeException e) {
@@ -199,7 +199,9 @@ public class CardChange extends SwForm {
         }
         try {
             List<String> list = new ArrayList<>();
-            CardWrite.ReadKeyFromDBNotChange(list);
+            if (!CardWrite.ReadKeyFromDBNotChange(list)) {
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("GetSecretError")));
+            }
             boolean flag = false;
             switch (NewAsn.substring(0, 6)) {
                 case "010001", "010014", "010013", "010011" -> {
@@ -215,7 +217,7 @@ public class CardChange extends SwForm {
                         Conv.toStr(info.get("isLimitVehicleNo")), Conv.toDateTime(info.get("ValidDatetime")).format(Conv.STD), "", "", "", "", "",
                         list.get(1), special(info.get("SpecialPrice")));
                     if (!flag) {
-                        throw new IllegalStateException(L("CardWriteError"));
+                        throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardWriteError")));
                     }
                 }
                 case "010004" -> {
@@ -282,7 +284,9 @@ public class CardChange extends SwForm {
     private boolean DepositAmount(double Amount, Row info) {
         try {
             List<String> list = new ArrayList<>();
-            CardWrite.ReadKeyFromDBNotChange(list);
+            if (!CardWrite.ReadKeyFromDBNotChange(list)) {
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("GetSecretError")));
+            }
             if (!CardWrite.WriteOnLoad(c("CardAsn").Text(), Conv.num(Amount), "000000000000", info.str("CipherFlg"), list.get(7))) {
                 throw new IllegalStateException(L("DepositError"));
             }

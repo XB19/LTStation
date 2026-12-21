@@ -251,7 +251,7 @@ public class CardUpDate extends CardFormBase {
             PwdBefore = Pwd.isEmpty() ? "9999" : Pwd;
             CardWrite.UserPublicData[] user = {null};
             if (!CardWrite.ReadCardOnLoad(Pwd, user, new BigDecimal[1])) {
-                throw new IllegalStateException(L("ReadCardFailed"));
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("ReadCardFailed")));
             }
             Row obj = SW.dto().make("CustomerParam", "Code", IniInfo.Code, "Mess", user[0].ASN);
             switch (btn) {
@@ -505,7 +505,9 @@ public class CardUpDate extends CardFormBase {
             return;
         }
         List<String> list = new ArrayList<>();
-        CardWrite.ReadKeyFromDBNotChange(list);
+        if (!CardWrite.ReadKeyFromDBNotChange(list)) {
+            throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("GetSecretError")));
+        }
         try {
             if (!Regular(btn)) {
                 throw new IllegalStateException(L("FormatError"));
@@ -524,7 +526,7 @@ public class CardUpDate extends CardFormBase {
                         LocalDateTime.now().plusYears(5).format(Conv.STD), "", "", "", "", "", list.get(1), specialPrice.replace(",", ""), error);
                     StationLog.writeLog("Init Error:" + error[0]);
                     if (!num) {
-                        throw new IllegalStateException(L("CardWriteError"));
+                        throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardWriteError")));
                     }
                 }
                 case "EmployeeUpdateButton" -> {
@@ -533,12 +535,12 @@ public class CardUpDate extends CardFormBase {
                     String type = Conv.toStr(emp.get("CertifyType"));
                     if (!CardWrite.ChangeEmployeeCard(emp.str("Code"), emp.str("Name"), type.isEmpty() ? "1" : type, emp.str("CertifyKey"), ID_NeedPwdBefore,
                         PwdBefore, c("EmpPassword").Text(), list.get(1), specialPrice.replace(",", ""))) {
-                        throw new IllegalStateException(L("CardWriteError"));
+                        throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardWriteError")));
                     }
                 }
                 case "GroupUpdateButton" -> {
                     if (!CardWrite.ChangeGroupCardInfos("", "", ID_NeedPwdBefore, PwdBefore, c("GroupPassword").Text(), list.get(1))) {
-                        throw new IllegalStateException(L("CardWriteError"));
+                        throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardWriteError")));
                     }
                 }
                 default -> {

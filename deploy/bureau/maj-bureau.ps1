@@ -70,6 +70,15 @@ if (-not (Test-Path $keysFile)) {
         $n++
     }
     if ($n -eq 0) { Write-Host '  aucun profil LTStation trouve (aucun utilisateur n''a encore lance LTStation)' -ForegroundColor Yellow }
+
+    # Cles des cartes pour TOUT le PC (tous les utilisateurs Windows, y compris ceux qui n'ont pas encore lance LTStation) :
+    # %ProgramData%\LTStation Station\cles-station.properties, lisible par les utilisateurs, modifiable par les administrateurs seulement
+    $mk = Join-Path $env:ProgramData 'LTStation Station'
+    New-Item -ItemType Directory -Force -Path $mk | Out-Null
+    Copy-Item -LiteralPath $keysFile (Join-Path $mk 'cles-station.properties') -Force
+    icacls (Join-Path $mk 'cles-station.properties') /inheritance:r /grant:r '*S-1-5-18:F' '*S-1-5-32-544:F' '*S-1-5-32-545:R' | Out-Null
+    Write-Host '  cles des cartes installees pour tous les utilisateurs du PC'
+
 }
 
 # ---------------------------------------------------------------- 4. Lecteur de cartes

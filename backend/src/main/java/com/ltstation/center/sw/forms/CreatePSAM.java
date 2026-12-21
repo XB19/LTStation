@@ -46,7 +46,7 @@ public class CreatePSAM extends SwForm {
         try {
             List<String> list = new ArrayList<>();
             if (!CardWrite.ReadKeysFromDB(list)) {
-                throw new IllegalStateException(L("GetSecretError"));
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("GetSecretError")));
             }
             String[] keys = list.toArray(new String[0]);
             switch (CardSelected) {

@@ -166,13 +166,14 @@ public class CardMake extends CardFormBase {
             for (String r : readers) {
                 c("Reader").ItemsAdd(r);
             }
-            if (readers.length < 2) {
-                throw new IllegalStateException("InvalidArgument=Value of '1' is not valid for 'SelectedIndex'.");
-            }
-            c("Reader").SelectedIndex(1);
+            // Interface sans contact (PICC) du lecteur ACS, quel que soit l'ordre des lecteurs vus par Windows
+            String pick = com.ltstation.center.sw.hw.Operate.resolve(CardWrite.READER, java.util.Arrays.asList(readers));
+            int idx = java.util.Arrays.asList(readers).indexOf(pick);
+            c("Reader").SelectedIndex(idx >= 0 ? idx : 0);
             return true;
         }
-        MessageBox(L("CardReaderDisconnect"));
+        com.ltstation.center.sw.hw.Operate.setLastError("aucun lecteur de cartes vu par l'application (pilote, câble USB, ou relancer LTStation après avoir branché le lecteur)");
+        MessageBox(com.ltstation.center.sw.hw.Operate.why(L("CardReaderDisconnect")));
         return false;
     }
 
@@ -304,7 +305,7 @@ public class CardMake extends CardFormBase {
                 }
                 List<String> list = new ArrayList<>();
                 if (!CardWrite.ReadKeysFromDB(list)) {
-                    throw new IllegalStateException(L("GetSecretError"));
+                    throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("GetSecretError")));
                 }
                 for (int i = 0; i < 20; i++) {
                     String master = i == 6 || i == 11 ? BaseFunction.fnGetDeriveKey(list.get(i), BaseFunction.CON_BIN) : list.get(i);
@@ -319,7 +320,7 @@ public class CardMake extends CardFormBase {
                     default -> true;
                 };
                 if (!ok) {
-                    throw new IllegalStateException(L("CardWriteError"));
+                    throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardWriteError")));
                 }
                 operate.SCardDisconnect();
                 // Carte employé : ordre de travail saisi, rattaché à la nouvelle carte
@@ -348,7 +349,9 @@ public class CardMake extends CardFormBase {
     private boolean WriteCard(String btn) {
         try {
             List<String> list = new ArrayList<>();
-            CardWrite.ReadKeyFromDBNotChange(list);
+            if (!CardWrite.ReadKeyFromDBNotChange(list)) {
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("GetSecretError")));
+            }
             Row m = CMessage;
             boolean flag = false;
             String sPer = m.str("SpecialPrice").replace(",", "");
@@ -360,7 +363,7 @@ public class CardMake extends CardFormBase {
                 }
                 flag = CardWrite.WriteOnEmployeeCard(operate, emp.str("Code"), emp.str("Name"), String.valueOf(toInt(emp.get("CertifyType"))),
                     emp.str("CertifyKey"), m.str("Pass"), list.get(1), sPer);
-                need(flag, L("CardWriteError"));
+                need(flag, com.ltstation.center.sw.hw.Operate.why(L("CardWriteError")));
             }
             if (btn.equals("PersonButton")) {
                 flag = CardWrite.WriteOnNewPersonalCard(operate, m.str("Name"), m.str("CertificateNo"), m.str("CertificateTypeID"), m.str("Pass"),
@@ -368,11 +371,11 @@ public class CardMake extends CardFormBase {
                     m.str("LimitVehicleNo"), m.str("LimitVolumeMonth"), m.str("LimitAmountMonth"), m.str("LimitMileage"), m.str("MileageTolerance"), "",
                     m.str("Discount"), m.b("isLimitVehicleNo") ? "True" : "False", LocalDateTime.now().plusYears(5).format(Conv.STD), "", "", "", "", "",
                     list.get(1), sPer);
-                need(flag, L("CardWriteError"));
+                need(flag, com.ltstation.center.sw.hw.Operate.why(L("CardWriteError")));
             }
             if (btn.equals("GroupButton")) {
                 flag = CardWrite.WriteGroupCard(operate, m.str("CompanyName"), m.str("ID"), m.str("Pass"), list.get(1));
-                need(flag, L("CardWriteError"));
+                need(flag, com.ltstation.center.sw.hw.Operate.why(L("CardWriteError")));
             }
             if (btn.equals("CreditButton") || btn.equals("ChilrenConfirm")) {
                 flag = true;

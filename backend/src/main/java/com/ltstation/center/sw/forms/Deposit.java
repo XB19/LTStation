@@ -85,7 +85,7 @@ public class Deposit extends SwForm {
                 throw new IllegalStateException(L("CardNotSupport"));
             }
             if (!num) {
-                throw new IllegalStateException(L("ReadCardFailed"));
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("ReadCardFailed")));
             }
             Row obj = SW.dto().make("CustomerParam", "Code", IniInfo.Code, "Mess", user[0].ASN);
             CustomerRespone r = BaseFunction.HttpPost(IniInfo.Center + "ServerDeal/GetDespoitUser", Wire.json(obj));
@@ -224,7 +224,9 @@ public class Deposit extends SwForm {
             BigDecimal num2 = dec(c("DiscountAmount").Text());
             BigDecimal num3 = dec(c("Balance").Text());
             List<String> list = new ArrayList<>();
-            CardWrite.ReadKeyFromDBNotChange(list);
+            if (!CardWrite.ReadKeyFromDBNotChange(list)) {
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("GetSecretError")));
+            }
             Row info = SW.dto().make("UserCardInfo", "Asn", text, "Amount", num, "DisAmount", num2, "flag", true, "PayType", c("PayMent").SelectedIndex(), "DT",
                 now(), "Code", IniInfo.Code, "EmpID", IniInfo.LoginID, "UserScore", Conv.toDecimal(c("Score").Text().isEmpty() ? "0" : c("Score").Text()));
             if (text.startsWith("010014")) {
@@ -252,7 +254,7 @@ public class Deposit extends SwForm {
                     }
                     ClearAll(btn);
                 } else {
-                    MessageBox(L("CardWriteError"));
+                    MessageBox(com.ltstation.center.sw.hw.Operate.why(L("CardWriteError")));
                     BalanceBack(r);
                     ClearAll(btn);
                 }
@@ -281,7 +283,9 @@ public class Deposit extends SwForm {
             BigDecimal num2 = dec(c(consume ? "ConsumeBalance" : "DeductionBalance").Text());
             String item = consume ? L("CardConsume") : L("Deduction");
             List<String> list = new ArrayList<>();
-            CardWrite.ReadKeyFromDBNotChange(list);
+            if (!CardWrite.ReadKeyFromDBNotChange(list)) {
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("GetSecretError")));
+            }
             Row info = SW.dto().make("UserCardInfo", "Asn", text, "Amount", num, "flag", false, "PayType", 0, "DT", now(), "Code", IniInfo.Code, "EmpID",
                 IniInfo.LoginID, "Name", btn);
             CustomerRespone r = BaseFunction.HttpPost(IniInfo.Center + "ServerDeal/BalanceChange", Wire.json(info));
@@ -301,7 +305,7 @@ public class Deposit extends SwForm {
                 Ticket(List.of(item, L("CardNo") + "&" + text, L("DeductionAmount") + "&" + str(num), L("Balance") + "&" + str(num2.subtract(num)),
                     L("ReprotTime") + "&" + info.str("DT").replace(" ", ","), L("Operator") + "&" + IniInfo.LoginName));
             } else {
-                MessageBox(L("CardWriteError"));
+                MessageBox(com.ltstation.center.sw.hw.Operate.why(L("CardWriteError")));
                 BalanceBack(r);
                 ClearAll(btn);
             }
@@ -567,7 +571,9 @@ public class Deposit extends SwForm {
             Row info = SW.dto().make("UserCardInfo", "Amount", Conv.toDecimal(result), "Asn", c("STAsn").Text(), "PayType", payType, "Balance",
                 Conv.toDecimal(c("STBalance").Text()), "SToAsn", text, "EmpID", IniInfo.LoginID);
             List<String> list = new ArrayList<>();
-            CardWrite.ReadKeyFromDBNotChange(list);
+            if (!CardWrite.ReadKeyFromDBNotChange(list)) {
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("GetSecretError")));
+            }
             CustomerRespone r = BaseFunction.HttpPost(IniInfo.Center + "ServerDeal/SaveOrTransfer", Wire.json(info));
             if (!r.Result()) {
                 throw new IllegalStateException(r.Mess());
@@ -680,7 +686,9 @@ public class Deposit extends SwForm {
             String text = c("TransferAsn").Text();
             BigDecimal amount = dec(c("TransferAmount").Text());
             List<String> list = new ArrayList<>();
-            CardWrite.ReadKeyFromDBNotChange(list);
+            if (!CardWrite.ReadKeyFromDBNotChange(list)) {
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("GetSecretError")));
+            }
             Row obj = SW.dto().make("UserCardInfo", "Asn", text, "Amount", amount, "DisAmount", BigDecimal.ZERO, "flag", true, "PayType", 1, "DT", now(),
                 "Code", IniInfo.Code, "EmpID", IniInfo.LoginID, "UserScore", BigDecimal.ZERO);
             CustomerRespone r = BaseFunction.HttpPost(IniInfo.Center + "ServerDeal/OnlineDepositChange", Wire.json(obj));
@@ -694,7 +702,7 @@ public class Deposit extends SwForm {
                     Pdf(GetExportListTransfer(), L("Deposit"));
                 }
             } else {
-                MessageBox(L("CardWriteError"));
+                MessageBox(com.ltstation.center.sw.hw.Operate.why(L("CardWriteError")));
                 BalanceBack(r);
             }
             ClearAll(btn);

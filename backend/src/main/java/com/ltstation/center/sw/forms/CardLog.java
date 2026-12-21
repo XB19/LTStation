@@ -39,7 +39,7 @@ public class CardLog extends SwForm {
             CardWrite.UserPublicData[] user = {null};
             boolean num = CardWrite.ReadCardOnLoad(Pwd, user, new BigDecimal[1]);
             if (!num) {
-                throw new IllegalStateException(L("ReadCardFailed"));
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("ReadCardFailed")));
             }
             c("CardNo").Text(user[0].ASN);
             return num;

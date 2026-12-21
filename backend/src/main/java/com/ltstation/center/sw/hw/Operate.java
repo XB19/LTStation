@@ -65,7 +65,7 @@ public class Operate {
      * d'ACR1281, ex. ACR1281U, ou numéro différent « PICC 1 » quand plusieurs lecteurs sont branchés) l'interface
      * sans contact (PICC) d'un lecteur ACS, puis tout lecteur qui n'est pas une interface SAM.
      */
-    static String resolve(String readerName, List<String> names) {
+    public static String resolve(String readerName, List<String> names) {
         if (names.contains(readerName)) {
             return readerName;
         }
@@ -96,8 +96,11 @@ public class Operate {
     /** Cause précise du dernier échec (lecteur absent, pas de carte, carte muette…), affichée avec « lecteur déconnecté ». */
     private static volatile String lastError = "";
 
+    private static volatile long lastErrorAt;
+
     public static void setLastError(String why) {
         lastError = why == null ? "" : why;
+        lastErrorAt = System.currentTimeMillis();
         if (!lastError.isEmpty()) {
             LOG.warn("Lecteur de cartes : {}", lastError);
         }
@@ -106,6 +109,10 @@ public class Operate {
     /** Message d'erreur complété par la cause précise du dernier échec, s'il y en a une. */
     public static String why(String message) {
         String w = lastError;
+        // Une cause ancienne (autre opération) n'est jamais rattachée au message en cours
+        if (System.currentTimeMillis() - lastErrorAt > 30_000L) {
+            w = "";
+        }
         return w == null || w.isEmpty() ? message : message + " : " + w;
     }
 
@@ -154,6 +161,24 @@ public class Operate {
                     LOG.info("Carte absente de « {} », trouvée sur « {} » : lecture sur cette interface", chosen.getName(), t.getName());
                     chosen = t;
                     break;
+                }
+            }
+        }
+        if (!present(chosen)) {
+            // Carte en train d'être posée, ou détection lente du sans contact : on attend un peu avant d'abandonner
+            for (int w = 0; w < 8 && !present(chosen); w++) {
+                for (CardTerminal t : all) {
+                    if (t != chosen && !t.getName().toUpperCase().contains("SAM") && present(t)) {
+                        chosen = t;
+                        break;
+                    }
+                }
+                if (!present(chosen)) {
+                    try {
+                        chosen.waitForCardPresent(250);
+                    } catch (CardException | RuntimeException ignored) {
+                        // lecteur occupé : nouvel essai
+                    }
                 }
             }
         }

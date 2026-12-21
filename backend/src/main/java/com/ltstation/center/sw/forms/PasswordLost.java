@@ -20,7 +20,6 @@ public class PasswordLost extends SwForm {
         try {
             CardWrite.UserPublicData[] user = {null};
             boolean num = CardWrite.ReadCardNotVerify(user);
-            MessageBox(user[0].ASN);
             if (num) {
                 BaseFunction.CusMess m = BaseFunction.GetCusMess(user[0].ASN);
                 if (m.ok()) {
@@ -32,7 +31,7 @@ public class PasswordLost extends SwForm {
                 }
                 throw new IllegalStateException(m.error());
             }
-            throw new IllegalStateException(L("ReadCardFailed"));
+            throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("ReadCardFailed")));
         } catch (RuntimeException ex) {
             MessageBox(ex.getMessage());
         }
@@ -48,7 +47,7 @@ public class PasswordLost extends SwForm {
                 String text = c("NewPassWord").Text();
                 List<String> list = new ArrayList<>();
                 if (!CardWrite.ReadKeyFromDBNotChange(list)) {
-                    throw new IllegalStateException(L("GetSecretError"));
+                    throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("GetSecretError")));
                 }
                 Row info = SW.dto().make("CenterCustomerCardInfos", "ASN", c("CardNo").Text(), "CipherFlg", text);
                 Row obj = SW.dto().make("CustomerParam", "Code", IniInfo.Code, "Mess", Wire.json(info));

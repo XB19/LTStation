@@ -133,12 +133,15 @@ public final class CardWrite {
         list.clear();
         try {
             List<Row> list2 = secretKeys();
-            if (list2 != null) {
-                for (int i = 0; i < 20; i++) {
-                    list.add(list2.get(i).s("D_Data"));
-                }
+            if (list2 == null || list2.size() < 20) {
+                Operate.setLastError("clés des cartes non reçues de la station (" + (list2 == null ? "aucune réponse" : list2.size() + " clés") + ")");
+                return false;
+            }
+            for (int i = 0; i < 20; i++) {
+                list.add(list2.get(i).s("D_Data"));
             }
         } catch (RuntimeException e) {
+            Operate.setLastError("clés des cartes non reçues de la station (" + e.getMessage() + ")");
             return false;
         }
         return true;
@@ -149,16 +152,48 @@ public final class CardWrite {
         return k.substring(16, 24) + k.substring(32, 40) + k.substring(8, 16) + k.substring(24, 32);
     }
 
+    /** Cause lisible d'un échec de lecture, si le lecteur n'en a pas déjà donné une. */
+    private static void readFailed(RuntimeException e) {
+        if (Operate.why("").isEmpty()) {
+            String m = e.getMessage() == null ? "" : e.getMessage();
+            Operate.setLastError("lecture de la carte interrompue (" + (m.isEmpty() ? e.getClass().getSimpleName() : m)
+                + ") : laisser la carte posée à plat pendant la lecture");
+        }
+    }
+
+    /** Cause lisible d'un échec d'écriture (codes internes d'origine traduits) ; garde la cause du lecteur si elle existe. */
+    private static void writeFailed(Operate operate, RuntimeException e) {
+        operate.SCardDisconnect();
+        if (!Operate.why("").isEmpty()) {
+            return;
+        }
+        String m = e.getMessage() == null ? "" : e.getMessage();
+        String why = switch (m) {
+            case "123" -> "clés des cartes absentes ou différentes de celles de la station sur ce poste";
+            case "33", "37", "321", "38" -> "la carte a refusé l'écriture (carte bougée pendant l'opération, ou clés différentes ; code " + m + ")";
+            default -> m.isEmpty() ? e.getClass().getSimpleName() : m;
+        };
+        Operate.setLastError(why);
+    }
+
     public static boolean ReadKeysFromDB(List<String> list) {
         list.clear();
+        Operate.setLastError("");
+        if (!com.ltstation.center.sw.core.IniInfo.cardKeysPresent()) {
+            Operate.setLastError("clés des cartes absentes sur ce poste (lancer METTRE-A-JOUR.bat du dossier de mise à jour des bureaux)");
+            return false;
+        }
         try {
             List<Row> list2 = secretKeys();
-            if (list2 != null) {
-                for (int i = 0; i < 20; i++) {
-                    list.add(BaseFunction.DES3_Decrypt(tempKey(), list2.get(i).s("D_Data")));
-                }
+            if (list2 == null || list2.size() < 20) {
+                Operate.setLastError("clés des cartes non reçues de la station (" + (list2 == null ? "aucune réponse" : list2.size() + " clés") + ")");
+                return false;
+            }
+            for (int i = 0; i < 20; i++) {
+                list.add(BaseFunction.DES3_Decrypt(tempKey(), list2.get(i).s("D_Data")));
             }
         } catch (RuntimeException e) {
+            Operate.setLastError("clés des cartes de ce poste différentes de celles de la station (" + e.getMessage() + ")");
             return false;
         }
         return true;
@@ -492,6 +527,7 @@ public final class CardWrite {
             res[0] = text.substring(0, 2);
             return true;
         } catch (RuntimeException e) {
+            readFailed(e);
             operate.SCardDisconnect();
             return false;
         }
@@ -511,6 +547,7 @@ public final class CardWrite {
             res[0] = user[0].ASN;
             return true;
         } catch (RuntimeException e) {
+            readFailed(e);
             return false;
         }
     }
@@ -526,6 +563,7 @@ public final class CardWrite {
             operate.SCardDisconnect();
             return true;
         } catch (RuntimeException e) {
+            readFailed(e);
             operate.SCardDisconnect();
             return false;
         }
@@ -609,6 +647,7 @@ public final class CardWrite {
             operate.SCardDisconnect();
             return true;
         } catch (RuntimeException e) {
+            readFailed(e);
             operate.SCardDisconnect();
             return false;
         }
@@ -803,7 +842,7 @@ public final class CardWrite {
             }
             throw new IllegalStateException("321");
         } catch (RuntimeException e) {
-            operate.SCardDisconnect();
+            writeFailed(operate, e);
             return false;
         }
     }
@@ -852,7 +891,7 @@ public final class CardWrite {
             }
             throw new IllegalStateException("Erreur de lecture des informations");
         } catch (RuntimeException e) {
-            operate.SCardDisconnect();
+            writeFailed(operate, e);
             return false;
         }
     }

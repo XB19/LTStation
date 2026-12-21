@@ -184,6 +184,45 @@ public final class IniInfo {
         return PROPS.getProperty(key, DEFAULTS.get(key));
     }
 
+    /**
+     * Clés des cartes partagées par tous les utilisateurs Windows du PC (installées par le kit des postes de bureau) :
+     * %ProgramData%\LTStation Station\cles-station.properties. Utilisées quand le réglage de l'utilisateur est vide.
+     */
+    public static final Path MACHINE_KEYS = Path.of(System.getenv().getOrDefault("ProgramData", "C:\\ProgramData"), "LTStation Station",
+        "cles-station.properties");
+
+    private static Properties machineKeys;
+
+    private static synchronized Properties machineKeys() {
+        if (machineKeys == null) {
+            machineKeys = new Properties();
+            try {
+                if (Files.exists(MACHINE_KEYS)) {
+                    try (InputStream in = Files.newInputStream(MACHINE_KEYS)) {
+                        machineKeys.load(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+                    }
+                }
+            } catch (IOException | RuntimeException e) {
+                // fichier illisible : clés de l'utilisateur seulement
+            }
+        }
+        return machineKeys;
+    }
+
+    /** Clé de cartes : réglage de l'utilisateur, sinon clés partagées du PC ; jamais null. */
+    static String cardKey(String name) {
+        String v = setting(name);
+        if (v == null || v.isBlank()) {
+            v = machineKeys().getProperty(name, "");
+        }
+        return v == null ? "" : v.trim();
+    }
+
+    /** Les clés indispensables à l'écriture des cartes sont-elles présentes sur ce poste ? */
+    public static boolean cardKeysPresent() {
+        return BaseFunction.CONST_TEMPKEY != null && BaseFunction.CONST_TEMPKEY.length() >= 40;
+    }
+
     /** Charge le fichier de réglages (le crée avec les valeurs d'origine s'il n'existe pas). */
     public static synchronized void load() {
         PROPS.clear();
@@ -288,12 +327,12 @@ public final class IniInfo {
         SmsClientId = setting("SmsClientId");
         SmsClientSecret = setting("SmsClientSecret");
         SmsToken = setting("SmsToken");
-        BaseFunction.CONST_KEY = setting("CardConstKey");
-        BaseFunction.CONST_TEMPKEY = setting("CardConstTempKey");
-        DHTransferKey = setting("DHTransferKey") == null ? "" : setting("DHTransferKey");
-        FlyingAppKey = setting("FlyingAppKey") == null ? "" : setting("FlyingAppKey");
+        BaseFunction.CONST_KEY = cardKey("CardConstKey");
+        BaseFunction.CONST_TEMPKEY = cardKey("CardConstTempKey");
+        DHTransferKey = cardKey("DHTransferKey");
+        FlyingAppKey = cardKey("FlyingAppKey");
         EFDPfxPassword = setting("EFDPfxPassword") == null ? "" : setting("EFDPfxPassword");
-        MifareCardKey = setting("MifareCardKey") == null ? "" : setting("MifareCardKey");
+        MifareCardKey = cardKey("MifareCardKey");
         clientKey = setting("clientKey");
         clientSecret = setting("clientSecret");
         uid = setting("uid");

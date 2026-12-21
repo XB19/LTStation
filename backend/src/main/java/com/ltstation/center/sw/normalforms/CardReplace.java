@@ -59,7 +59,7 @@ public class CardReplace extends SwForm {
             c("TagNumber").Text(asn);
             if (!Card_Deal(asn)) {
                 BaseFunction.post("Station/UpdateCardStatue", SW.dto().make("CardStatueChange", "Asn", asn, "CompanyID", IniInfo.CompanyID, "ChangeType", 3));
-                throw new IllegalStateException(L("CardWriteError"));
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("CardWriteError")));
             }
             MessageBox(L("OperateSuccess"));
             Close("OK");

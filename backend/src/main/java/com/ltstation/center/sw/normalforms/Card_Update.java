@@ -35,7 +35,7 @@ public class Card_Update extends CardFormBase {
             }
             Mifare.Select(icdev);
             if (Mifare.rf_authentication_key(icdev, 0, 20, Mifare.Key()) != 0) {
-                throw new IllegalStateException(L("ReadCardFailed"));
+                throw new IllegalStateException(com.ltstation.center.sw.hw.Operate.why(L("ReadCardFailed")));
             }
             String asn = "00000000" + Mifare.rf_read_hex(icdev, 20).substring(0, 12);
             Mifare.rf_exit(icdev);
