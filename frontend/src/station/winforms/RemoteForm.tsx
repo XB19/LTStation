@@ -49,6 +49,8 @@ interface Message {
   contentType?: string
   data?: string
   print?: string[]
+  /** Reçu mis en page (recharge, débit, consommation) : printReceipt */
+  receipt?: Receipt
   /** Sous-fenêtre / question dont la suite est exécutée sur le serveur ($continue) */
   dialog?: string
   confirm?: string
@@ -131,6 +133,117 @@ function printLines(lines: string[]) {
   const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!)
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:monospace;font-size:12px;white-space:pre;margin:8px}</style></head>
 <body>${lines.map(esc).join('\n')}<script>window.onload=()=>{window.print();setTimeout(()=>window.close(),300)}</script></body></html>`)
+  w.document.close()
+}
+
+/** Reçu d'une opération sur carte, envoyé par SwForm.Receipt (Deposit). Montants déjà formatés par le serveur. */
+interface Receipt {
+  kind: string
+  credit: boolean
+  number: string
+  date: string
+  holder: string
+  card: string
+  station: string
+  operator: string
+  unit: string
+  before: string
+  amount: string
+  after: string
+}
+
+/** « 2026-12-22 14:05:31 » → « 22 décembre 2026 » et « 14:05 » */
+function receiptDate(dt: string): [string, string] {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(dt)
+  if (!m) return [dt, '']
+  const d = new Date(+m[1], +m[2] - 1, +m[3])
+  return [d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }), `${m[4]}:${m[5]}`]
+}
+
+/** Reçu A4 : bandeau LCT à gauche (titulaire, carte, opérateur), détail de l'opération à droite, nouveau solde mis en avant. */
+function printReceipt(r: Receipt) {
+  const w = window.open('', '_blank', 'width=820,height=1000')
+  if (!w) return
+  const esc = (s: string) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+  const [day, hour] = receiptDate(r.date)
+  const unit = esc(r.unit)
+  const sign = r.credit ? '+' : '−'
+  const what = r.credit ? 'Litres crédités sur la carte' : 'Litres retirés de la carte'
+  const label = r.credit ? 'Recharge de la carte' : esc(r.kind)
+  const logo = `${location.origin}/lct-blanc.png`
+  w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Reçu ${esc(r.number)}</title><style>
+@page { size: A4; margin: 0 }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact }
+html, body { margin: 0; background: #e9eef4 }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #1b1f2a }
+.page { width: 210mm; height: 297mm; margin: 0 auto; background: #fff; display: flex; overflow: hidden }
+.side { width: 68mm; background: #1a5a96; color: #fff; padding: 18mm 9mm 14mm; display: flex; flex-direction: column }
+.side img { width: 34mm }
+.side .lbl { font-size: 8pt; letter-spacing: 1px; text-transform: uppercase; opacity: .75; margin: 0 0 1.5mm }
+.side .who { margin-top: 32mm }
+.side .name { font-size: 15pt; font-weight: 700; line-height: 1.2; margin: 0 0 3mm }
+.side .line { font-size: 9.5pt; opacity: .92; margin: 0 0 1mm }
+.side .grow { flex: 1 }
+.side h4 { font-size: 10pt; margin: 0 0 1.5mm }
+.side p.small { font-size: 8.5pt; line-height: 1.45; opacity: .88; margin: 0 0 7mm }
+.main { flex: 1; padding: 30mm 15mm 14mm 14mm; display: flex; flex-direction: column }
+.title { text-align: right; color: #1a5a96; font-size: 38pt; font-weight: 800; letter-spacing: 1px; line-height: 1 }
+.subtitle { text-align: right; color: #5b6475; font-size: 11pt; margin-top: 2mm }
+.meta { display: flex; justify-content: space-between; margin-top: 11mm; font-size: 10pt }
+.meta b { display: block; font-size: 11pt }
+.meta span { color: #5b6475; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .8px }
+table { width: 100%; border-collapse: collapse; margin-top: 14mm; font-size: 10pt }
+th { text-align: left; font-size: 9pt; letter-spacing: .8px; padding: 3mm 0; border-top: 1.5px solid #1b1f2a; border-bottom: 1px solid #1b1f2a }
+th.r, td.r { text-align: right }
+td { padding: 5mm 0; vertical-align: top; border-bottom: 1px solid #dde3ec }
+td b { display: block; font-size: 11pt; margin-bottom: 1mm }
+td small { color: #5b6475; font-size: 8.5pt }
+.sum { margin-top: 8mm; margin-left: auto; width: 82mm; font-size: 10pt }
+.sum div { display: flex; justify-content: space-between; padding: 1.4mm 0 }
+.total { margin-top: 5mm; margin-left: auto; width: 82mm; background: #1a5a96; color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 4mm 5mm; font-weight: 700 }
+.total span { font-size: 10pt; letter-spacing: .8px }
+.total b { font-size: 16pt }
+.grow { flex: 1 }
+.sign { display: flex; gap: 10mm; font-size: 9pt; color: #5b6475 }
+.sign div { flex: 1; border-top: 1px solid #1b1f2a; padding-top: 2mm }
+.foot { margin-top: 9mm; font-size: 8pt; color: #8a93a3; text-align: right }
+@media screen { .page { margin: 10px auto; box-shadow: 0 4px 24px rgba(27,42,74,.18) } }
+</style></head><body><div class="page">
+<aside class="side">
+  <img src="${logo}" alt="LCT, Lomé Container Terminal">
+  <div class="who">
+    <p class="lbl">Titulaire de la carte</p>
+    <p class="name">${esc(r.holder) || '—'}</p>
+    <p class="line">Carte n° ${esc(r.card)}</p>
+    <p class="line">${esc(r.station)}</p>
+  </div>
+  <div class="grow"></div>
+  <h4>Opérateur</h4>
+  <p class="small">${esc(r.operator)}</p>
+  <h4>À savoir</h4>
+  <p class="small">Les litres sont utilisables à la pompe de la station avec cette carte et son code. Carte perdue : la signaler tout de suite. Conserver ce reçu.</p>
+</aside>
+<main class="main">
+  <div class="title">REÇU</div>
+  <div class="subtitle">${label}</div>
+  <div class="meta">
+    <div><span>N° de reçu</span><b>${r.number ? esc(r.number.padStart(6, '0')) : '—'}</b></div>
+    <div style="text-align:right"><span>Date</span><b>${esc(day)}${hour ? ' · ' + esc(hour) : ''}</b></div>
+  </div>
+  <table>
+    <thead><tr><th>DÉSIGNATION</th><th class="r">QUANTITÉ</th></tr></thead>
+    <tbody><tr><td><b>${label}</b><small>${what}</small></td><td class="r"><b>${sign} ${esc(r.amount)} ${unit}</b></td></tr></tbody>
+  </table>
+  <div class="sum">
+    <div><span>Solde avant l'opération</span><span>${esc(r.before)} ${unit}</span></div>
+    <div><span>${r.credit ? 'Litres ajoutés' : 'Litres retirés'}</span><span>${sign} ${esc(r.amount)} ${unit}</span></div>
+  </div>
+  <div class="total"><span>NOUVEAU SOLDE</span><b>${esc(r.after)} ${unit}</b></div>
+  <div class="grow"></div>
+  <div class="sign"><div>Signature de l'opérateur</div><div>Signature du titulaire</div></div>
+  <div class="foot">Reçu édité par LCT · ${esc(r.station)}</div>
+</main>
+</div><script>window.onload=()=>{window.print();setTimeout(()=>window.close(),500)}</script></body></html>`)
   w.document.close()
 }
 
@@ -300,6 +413,7 @@ export default function RemoteForm({ form, args, onClose, onOpen, parent, attach
       }
       else if (m.download) download(m)
       else if (m.print) printLines(m.print)
+      else if (m.receipt) printReceipt(m.receipt)
       else await show(m)
     }
     if (s.close && !closed.current) {

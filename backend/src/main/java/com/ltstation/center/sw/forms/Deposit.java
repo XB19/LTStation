@@ -15,7 +15,9 @@ import com.ltstation.center.sw.hw.PrintClass;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Deposit : recharge, retrait, consommation, report/transfert et dépôt en ligne d'une carte ; remboursements des crédits. */
 @SwWindow("Deposit")
@@ -198,10 +200,33 @@ public class Deposit extends SwForm {
         BaseFunction.HttpPost(IniInfo.Center + "ServerDeal/BalanceBack", Wire.json(obj));
     }
 
-    private void Ticket(List<String> lines) {
+    /**
+     * Reçu de l'opération : sur l'imprimante thermique 58 mm si elle est installée sur ce poste (ticket),
+     * sinon reçu mis en page au format A4 proposé à l'impression.
+     */
+    private void Receipt(String kind, String number, String asn, String holder, BigDecimal before, BigDecimal amount, BigDecimal after,
+                         String dt, List<String> ticket) {
         PrintClass pc = new PrintClass();
-        pc.DataList.addAll(lines);
-        PrintTicket(pc);
+        pc.DataList.addAll(ticket);
+        if (pc.Print()) {
+            return;
+        }
+        boolean litres = com.ltstation.center.common.Litres.on();
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("kind", kind);
+        m.put("credit", amount.signum() >= 0 && kind.equals(L("Deposit")));
+        // N° de l'opération enregistrée par le Center (AccountServiceLogs) ; rien d'autre n'est affiché
+        m.put("number", number != null && number.matches("\\d{1,12}") ? number : "");
+        m.put("date", dt);
+        m.put("holder", holder == null ? "" : holder);
+        m.put("card", asn);
+        m.put("station", IniInfo.StationName);
+        m.put("operator", IniInfo.LoginName);
+        m.put("unit", litres ? "L" : "F CFA");
+        m.put("before", str(before));
+        m.put("amount", str(amount));
+        m.put("after", str(after));
+        Receipt(m);
     }
 
     private void Pdf(List<String> list, String name) {
@@ -220,6 +245,7 @@ public class Deposit extends SwForm {
                 throw new IllegalStateException(L("InputValidationError"));
             }
             String text = c("ASN").Text();
+            String holder = c("UserName").Text();
             BigDecimal num = dec(c("DepositAmount").Text());
             BigDecimal num2 = dec(c("DiscountAmount").Text());
             BigDecimal num3 = dec(c("Balance").Text());
@@ -253,15 +279,17 @@ public class Deposit extends SwForm {
                         Pdf(GetExportList(), L("Deposit"));
                     }
                     ClearAll(btn);
+                    // Reçu seulement quand la recharge est réellement écrite sur la carte
+                    BigDecimal num4 = num3.add(num).add(num2);
+                    Receipt(L("Deposit"), BaseFunction.DecryptByAES(r.Mess()), text, holder, num3, num.add(num2), num4, info.str("DT"),
+                        List.of(L("Deposit"), L("CardNo") + "&" + text, L("DepositAmount") + "&" + str(num), L("GiftAmount") + "&" + str(num2),
+                            L("Balance") + "&" + str(num4), L("DepositTime") + "&" + info.str("DT").replace(" ", ","), L("Operator") + "&" + IniInfo.LoginName));
                 } else {
                     MessageBox(com.ltstation.center.sw.hw.Operate.why(L("CardWriteError")));
                     BalanceBack(r);
                     ClearAll(btn);
                 }
             }
-            BigDecimal num4 = num3.add(num).add(num2);
-            Ticket(List.of(L("Deposit"), L("CardNo") + "&" + text, L("DepositAmount") + "&" + str(num), L("GiftAmount") + "&" + str(num2),
-                L("Balance") + "&" + str(num4), L("DepositTime") + "&" + info.str("DT").replace(" ", ","), L("Operator") + "&" + IniInfo.LoginName));
         } catch (RuntimeException ex) {
             MessageBox(ex.getMessage());
         }
@@ -281,6 +309,7 @@ public class Deposit extends SwForm {
             }
             BigDecimal num = dec(c(consume ? "ConsumeAmount" : "DeductionAmount").Text());
             BigDecimal num2 = dec(c(consume ? "ConsumeBalance" : "DeductionBalance").Text());
+            String holder = c(consume ? "ConsumeName" : "DeductionName").Text();
             String item = consume ? L("CardConsume") : L("Deduction");
             List<String> list = new ArrayList<>();
             if (!CardWrite.ReadKeyFromDBNotChange(list)) {
@@ -302,8 +331,9 @@ public class Deposit extends SwForm {
                     Pdf(GetExportListSaler(btn), consume ? L("CardConsume") : L("Deduction"));
                 }
                 ClearAll(btn);
-                Ticket(List.of(item, L("CardNo") + "&" + text, L("DeductionAmount") + "&" + str(num), L("Balance") + "&" + str(num2.subtract(num)),
-                    L("ReprotTime") + "&" + info.str("DT").replace(" ", ","), L("Operator") + "&" + IniInfo.LoginName));
+                Receipt(item, BaseFunction.DecryptByAES(r.Mess()), text, holder, num2, num, num2.subtract(num), info.str("DT"),
+                    List.of(item, L("CardNo") + "&" + text, L("DeductionAmount") + "&" + str(num), L("Balance") + "&" + str(num2.subtract(num)),
+                        L("ReprotTime") + "&" + info.str("DT").replace(" ", ","), L("Operator") + "&" + IniInfo.LoginName));
             } else {
                 MessageBox(com.ltstation.center.sw.hw.Operate.why(L("CardWriteError")));
                 BalanceBack(r);

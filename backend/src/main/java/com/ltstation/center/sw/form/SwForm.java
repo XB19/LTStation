@@ -567,6 +567,12 @@ public abstract class SwForm {
         messages.add(Map.of("print", lines));
     }
 
+    /** Reçu mis en page (format A4) ouvert à l'impression sur le poste : voir RemoteForm.printReceipt. */
+    protected void Receipt(Map<String, Object> receipt) {
+        Profil.checkExport(this);
+        messages.add(Map.of("receipt", receipt));
+    }
+
     // ------------------------------------------------------------ cycle de vie
 
     /** Arguments d'ouverture disponibles : appelé avant Load. */
