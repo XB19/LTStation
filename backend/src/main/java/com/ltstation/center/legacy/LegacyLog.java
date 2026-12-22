@@ -32,8 +32,55 @@ public class LegacyLog {
         root = dir;
     }
 
+    private static final java.util.regex.Pattern FAILURE = java.util.regex.Pattern.compile("error|failed|exception|échec|impossible", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** Libellés anglais de l'original, traduits pour la fenêtre Diagnostic. */
+    private static final String[][] FRENCH = {
+        {"Message Send", "Envoi de message"},
+        {"EFD Registration Receive Error", "Réponse du boîtier fiscal en erreur"},
+        {"EFD Registration Error", "Enregistrement du boîtier fiscal en erreur"},
+        {"EFD Report Error", "Rapport du boîtier fiscal en erreur"},
+        {"EFD Thread Error", "Boîtier fiscal en erreur"},
+        {"EFD Error", "Boîtier fiscal en erreur"},
+        {"DowloadTankCable Error", "Table de jaugeage non reçue"},
+        {"Load Error：", "Ouverture de la station en erreur : "},
+        {"Transaction Tank Deal Error", "Mise à jour des cuves après une vente impossible"},
+        {"Transaction Upload Error", "Envoi des transactions au Center impossible"},
+        {"Transaction Error", "Transactions refusées par le Center"},
+        {"Upload TankStatue Error", "Envoi de l'état des cuves au Center impossible"},
+        {"Card Info Error", "Lecture des informations de carte en erreur"},
+        {"DowloadCmdError", "Commande du Center non reçue"},
+        {"TankWatch Error", "Surveillance des cuves en erreur"},
+        {"FoRan Upload Error", "Envoi FoRan en erreur"},
+        {"FoRanCyDetialDowload Error", "Réception FoRan en erreur"},
+        {"Old Oil Insert Error", "Ancienne transaction non enregistrée : "},
+        {"Oil Insert Error", "Transaction non enregistrée : "},
+        {"PreSet Error", "Préréglage de la pompe en erreur"},
+        {"App Error", "Commande de l'application en erreur"},
+        {"Init Error", "Initialisation en erreur"},
+        {"Cmd Insert Error", "Commande non enregistrée"},
+        {"Insert Error", "Enregistrement impossible"},
+        {"Print Error", "Impression en erreur"},
+        {"Port Open Failed", "Le port ne s'ouvre pas"},
+        {"TCP Start Error", "Démarrage du réseau en erreur"},
+        {"UserProcessing Error", "Traitement en erreur"}};
+
+    private static String french(String text) {
+        for (String[] f : FRENCH) {
+            if (text.contains(f[0])) {
+                return text.replace(f[0], f[1]);
+            }
+        }
+        return text.startsWith("Error:") ? "Erreur : " + text.substring(6) : text;
+    }
+
     public synchronized void writeLog(String text) {
-        log.debug(text);
+        // Pannes des équipements (port d'une pompe, sonde…) : visibles aussi dans la fenêtre Diagnostic
+        if (text != null && FAILURE.matcher(text).find() && !text.stripTrailing().endsWith("Error:")) {
+            log.warn(french(text));
+        } else {
+            log.debug(text);
+        }
         LocalDateTime now = LocalDateTime.now();
         Path dir = root.resolve(name);
         try {

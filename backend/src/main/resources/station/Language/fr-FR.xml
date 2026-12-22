@@ -393,7 +393,7 @@
   <IssueDatetime>Date d'émission</IssueDatetime>
   <ValidDatetime>Date de validité</ValidDatetime>
   <Issuer>Émetteur</Issuer>
-  <ICSystem>Station SoftWare</ICSystem>
+  <ICSystem>LCT</ICSystem>
   <DepositTime>Date de recharge</DepositTime>
   <MasterCard>Carte principale</MasterCard>
   <KangYuProbe>Sonde Kang Yu</KangYuProbe>

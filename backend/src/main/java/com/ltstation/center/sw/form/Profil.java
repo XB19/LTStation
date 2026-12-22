@@ -96,6 +96,19 @@ public final class Profil {
         }
     }
 
+    /** L'employé connecté est-il administrateur (général ou application) ? Profil 1 = administrateur des anciennes bases. */
+    public static boolean currentIsAdmin() {
+        try {
+            Row a = profile(IniInfo.LoginType);
+            return a != null && (isAdmin(a.s("AuthorityContent")) || a.i("User_IDMess") == 1);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** Fenêtres réservées aux administrateurs. */
+    private static final Set<String> ADMIN_FORMS = Set.of("Diagnostic", "DiagnosticLecteur");
+
     /** Profils que l'employé connecté peut donner : tous pour l'administrateur général, sinon sans les administrateurs. */
     public static List<Row> assignable(List<Row> all) {
         if (currentIsGeneral()) {
@@ -198,6 +211,13 @@ public final class Profil {
 
     /** Ouverture d'une fenêtre : refusée si elle n'est pas prévue pour le profil. */
     static void checkOpen(String form) {
+        if (ADMIN_FORMS.contains(form)) {
+            if (!currentIsAdmin()) {
+                LOG.info("Fenêtre {} refusée : réservée aux administrateurs", form);
+                throw new com.ltstation.center.sw.web.SwException("Réservé aux administrateurs", 403);
+            }
+            return;
+        }
         if (outOfScope(form) || COMMON.contains(form)) {
             return;
         }
@@ -313,7 +333,7 @@ public final class Profil {
         "Deposit", "TransactionSearch", "EmpManager", "Shift", "DailyReport", "MonthReport", "CardSearch", "ScoreDeal", "DisCount",
         "KeyManagement", "PSAMMake", "BusinessReport", "PasswodLost", "AuthorityManagement", "ShiftCancel", "Equipment",
         "TopSystemSeting", "BaseMessage", "SuperviseItem", "PortItem", "TankItem", "TankVolumeItem", "TankPortItem", "NozItem", "ShiftItem",
-        "EmpLoginItem", "ExitItem",
+        "EmpLoginItem", "DiagnosticItem", "ExitItem",
         "TopStationManager", "ShiftReport", "DailyR", "MonthR", "TransactionR", "StockManager", "CardMessage",
         "TopCommunication", "GetOilTransaction", "Relieve",
         "ExtentTool", "AppItem", "RFIDItem", "PriceDisplay", "DisplayPay", "RegisiterValid", "VirtueScore", "CarNoManager", "CarNoVerify",

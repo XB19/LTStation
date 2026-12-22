@@ -8,6 +8,7 @@ import com.ltstation.center.sw.core.BaseFunction;
 import com.ltstation.center.sw.core.BaseFunction.CustomerRespone;
 import com.ltstation.center.sw.core.IniInfo;
 import com.ltstation.center.sw.core.MultiLanguage;
+import com.ltstation.center.sw.core.LiveState;
 import com.ltstation.center.sw.engine.StationEngine;
 import com.ltstation.center.sw.engine.SupervisionFunction;
 import com.ltstation.center.sw.form.Profil;
@@ -161,6 +162,12 @@ public class Station extends SwForm {
                 c("CarNoVerify").Visible(true);
                 c("SurveillanceCamera").Visible(true);
             }
+            // Diagnostic (erreurs de tous les postes, lecteur de cartes) : administrateurs seulement
+            boolean admin = Profil.currentIsAdmin();
+            c("DiagnosticItem").Visible(admin);
+            if (admin) {
+                c("TopSystemSeting").Visible(true);
+            }
             // Profils Opérateur de saisie / Consultation : seulement leurs boutons et menus
             List<String> shown = new ArrayList<>();
             for (String n : Profil.MAIN_ITEMS) {
@@ -196,12 +203,13 @@ public class Station extends SwForm {
         try {
             g("OilDataView").ColumnVisible("Deal", IniInfo.ScoreDeal != 0);
             c("GunAndTankTab").SelectedIndex(0);
+            // Poste de bureau : pompes, cuves et afficheurs sont pilotés par le PC de la station ; les mêmes tuiles sont affichées ici
+            // avec l'état qu'il envoie toutes les 2 secondes (LiveState), sans ouvrir aucun port
+            NozSet();
+            TankSet();
             if (IniInfo.PosteBureau) {
-                // Poste de bureau : pompes, cuves et afficheurs sont pilotés par le PC de la station, pas ici
-                c("StationLabel").Text("Poste de bureau (sans équipements)");
-            } else {
-                NozSet();
-                TankSet();
+                c("StationLabel").Text("Poste de bureau : attente de la station…");
+                LiveReceive();
             }
             if (!hardwareStarted && !IniInfo.PosteBureau) {
                 hardwareStarted = true;
@@ -217,6 +225,7 @@ public class Station extends SwForm {
                     thread("SusperWork", this::SusperWork);
                 }
                 engine().start();
+                LiveSend();
                 if (IniInfo.CameraSet == 1) {
                     users.put("admin", "admin");
                     if (ftp == null) {
@@ -290,12 +299,17 @@ public class Station extends SwForm {
         if (!view.b("loading")) {
             c("LoadPro").Visible(false);
         }
-        c("StationLabel").Text(IniInfo.PosteBureau ? "Poste de bureau (sans équipements)" : view.str("progressText"));
-        String shift = view.str("currentShift");
+        if (IniInfo.PosteBureau) {
+            c("StationLabel").Text(LiveState.label());
+            c("StationLabel").ForeColor(LiveState.fresh() ? "white" : "#ffb4a9");
+        } else {
+            c("StationLabel").Text(view.str("progressText"));
+        }
+        String shift = IniInfo.PosteBureau ? LiveState.text("shift") : view.str("currentShift");
         if (!shift.isEmpty()) {
             c("LoginShiftMessage").Text(L("CurrentShift") + ":" + shift);
         }
-        String err = view.str("errorMessage");
+        String err = IniInfo.PosteBureau ? LiveState.text("error") : view.str("errorMessage");
         if (!err.isEmpty()) {
             c("ErrorMessage").Text(err);
             c("ErrorMessage").Visible(true);
@@ -315,12 +329,96 @@ public class Station extends SwForm {
             }
             for (Row gun : db().list("GunConfig", "ORDER BY {GUNCODE}", null)) {
                 Nozzle n = Embed(new Nozzle(), "GunPage");
-                n.NozzleSeting(gun.i("GUNCODE"));
+                if (IniInfo.PosteBureau) {
+                    n.ShowOnly(gun.i("GUNCODE"));
+                } else {
+                    n.NozzleSeting(gun.i("GUNCODE"));
+                }
                 nozzles.add(n);
             }
         } catch (RuntimeException ignored) {
             // comme l'original
         }
+    }
+
+    // ------------------------------------------------------------ état en direct pour les postes de bureau
+
+    /** Un seul fil d'envoi ou de réception à la fois, même si la fenêtre principale est rouverte. */
+    private static final java.util.concurrent.atomic.AtomicInteger liveRun = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** PC de la station : envoie l'état des tuiles toutes les 2 secondes. */
+    private static void LiveSend() {
+        int run = liveRun.incrementAndGet();
+        thread("EnvoiBureaux", () -> {
+            while (IniInfo.ThreadStop && liveRun.get() == run) {
+                Map<String, Object> noz = new LinkedHashMap<>();
+                for (Nozzle n : nozzles) {
+                    synchronized (n) {
+                        Map<String, Map<String, Object>> s = n.Snapshot();
+                        // Gris d'origine : rend sa couleur à une tuile de bureau affichée « injoignable » entre-temps
+                        if (s.containsKey("FuelType")) {
+                            s.get("FuelType").putIfAbsent("BackColor", "DimGray");
+                        }
+                        noz.put(String.valueOf(n.NozID), s);
+                    }
+                }
+                Map<String, Object> view = engine() == null ? Map.of() : engine().view();
+                LiveState.send(noz, String.valueOf(view.getOrDefault("currentShift", "")), String.valueOf(view.getOrDefault("errorMessage", "")));
+                sleep(2000);
+            }
+        });
+    }
+
+    /** Poste de bureau : reçoit l'état de la station, met à jour les tuiles, les cuves et les tableaux de gauche. */
+    private static void LiveReceive() {
+        int run = liveRun.incrementAndGet();
+        thread("EtatStation", () -> {
+            int turn = 0;
+            while (IniInfo.ThreadStop && liveRun.get() == run) {
+                try {
+                    if (LiveState.receive()) {
+                        for (Nozzle n : nozzles) {
+                            Map<String, Map<String, Object>> s = LiveState.nozzle(n.NozID);
+                            if (s != null) {
+                                n.Mirror(s);
+                            }
+                        }
+                    }
+                    for (Nozzle n : nozzles) {
+                        if (!LiveState.fresh()) {
+                            n.Mirror(LiveState.OFFLINE);
+                        }
+                    }
+                    if (turn % 2 == 0) {
+                        ShowTanks();
+                    }
+                    if (turn % 5 == 0 && engine() != null) {
+                        engine().updateLeftView();
+                    }
+                } catch (RuntimeException e) {
+                    LiveState.failed(e);
+                }
+                turn++;
+                sleep(2000);
+            }
+        });
+    }
+
+    /** Jauges du poste de bureau : dernière mesure de chaque cuve enregistrée par le PC de la station. */
+    private static void ShowTanks() {
+        Tank t = tankShow;
+        if (t == null) {
+            return;
+        }
+        for (Row s : com.ltstation.center.sw.core.SW.db().list("TankStatus")) {
+            synchronized (t) {
+                t.TankUpdateView(s.i("ID"), s.i("ID"), dec2(s.get("OilHeight")), dec2(s.get("OilVol")), dec2(s.get("WaterHeight")), dec2(s.get("OilTemp")));
+            }
+        }
+    }
+
+    private static BigDecimal dec2(Object v) {
+        return BigDecimal.valueOf(Conv.toDouble(v)).setScale(2, RoundingMode.HALF_EVEN);
     }
 
     /** Afficheurs de prix / de paiement (Device). */
@@ -644,6 +742,7 @@ public class Station extends SwForm {
             case "TankPortItem" -> ShowDialog("TankPortMonitor", r -> { });
             case "EmpLoginItem" -> ShowDialog("Login", r -> TypeSwitch(IniInfo.LoginType));
             case "ChangePwdItem" -> ShowDialog("ChangeMyPassword", r -> { });
+            case "DiagnosticItem" -> ShowDialog("Diagnostic", r -> { });
             case "TransactionR" -> ShowDialog("OilTransacation", r -> { });
             case "StockManager" -> ShowDialog("StockManager", r -> { });
             case "DailyR" -> ShowDialog("RDaily", r -> { }, "ID", 0);

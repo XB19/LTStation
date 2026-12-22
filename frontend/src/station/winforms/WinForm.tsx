@@ -377,9 +377,12 @@ export default function WinForm(p: WinFormProps) {
         return p.images?.[c.name]
           ? <img src={`/station-web/${p.images[c.name]}`} alt="" style={{ width: c.size[0], height: c.size[1], objectFit: 'contain', ...p.styles?.[c.name] }} />
           : <span style={{ display: 'inline-block', width: c.size[0], height: c.size[1] }} />
+      case 'RichTextBox':
+        // Texte sur plusieurs lignes (détail d'une erreur…) : hauteur d'origine, défilement au-delà
+        return <Input.TextArea style={{ width: '100%', minWidth: Math.min(c.size[0], 300), height: c.size[1], resize: 'none' }} value={(v as string) ?? ''}
+          readOnly={ro} disabled={dis} onChange={(e) => p.onChange(c.name, e.target.value)} />
       case 'TextBox':
       case 'SkinTextBox':
-      case 'RichTextBox':
       case 'NumericUpDown': {
         const Comp = p.passwords?.includes(c.name) ? Input.Password : Input
         const ac = p.autoComplete?.[c.name]

@@ -163,6 +163,25 @@ Au premier lancement, la page **Base de données** demande le serveur PostgreSQL
 changer la base, d'ouvrir le journal ou le dossier des données, ou d'utiliser un serveur distant
 (**Adresse du serveur…**).
 
+L'application s'affiche partout sous le nom et le logo **LCT**. Les noms internes restent « LTStation Station » (dossiers
+`%APPDATA%` et `%ProgramData%`, nom du programme) : les réglages, l'accès VPN et les clés des cartes des postes installés y sont rangés.
+
+**Mise à jour.** Le bouton « Mise à jour » (page de connexion et fenêtre principale) cherche une nouvelle version dans les
+publications GitHub, seulement quand on clique dessus. Mettre à jour le PC de la station avant les bureaux. Les postes en 1.4.0 ou
+moins n'ont pas le bouton : une dernière installation à la main est nécessaire. Pour publier une version :
+
+```bash
+# 1. augmenter "version" dans desktop/package.json, puis commit et push
+git tag v1.5.0 && git push origin v1.5.0     # 2. .github/workflows/publier.yml construit et publie l'installateur
+```
+
+La version publique ne contient ni clé, ni mot de passe, ni `mwrf32.dll` (pilote du fabricant) ; l'installateur garde celui déjà
+présent sur le poste, ainsi que les journaux. Pour une première installation, utiliser le kit de `deploy/`.
+
+**Diagnostic** (administrateurs) : Réglages système > Diagnostic montre les erreurs de tous les PC (table `erreur_poste`), expliquées en
+français. « Lecteur de cartes de ce PC » contrôle le service Windows, les autorisations, les pilotes et les stratégies, et les compare
+au dernier état où le lecteur fonctionnait (`station/lecteur-reference.json`) : une autorisation retirée apparaît avec sa date.
+
 ### Cartes en litres
 
 Les cartes employé servent à donner des litres (pas de paiement) : `CARTES_EN_LITRES=1` (par défaut, dans `.env`).
@@ -191,6 +210,8 @@ lecteur de cartes, sur la base de la station :
 - chaque PC de bureau installe la même application, avec la case **Poste de bureau (sans équipements)** cochée
   (`POSTE_BUREAU=1` dans `.env`) : ni pompes, ni cuves, ni afficheurs, ni moteur de la station ; le poste s'enregistre
   seul au premier lancement ;
+- les pistolets et les cuves y sont affichés en direct : le PC de la station écrit leur état toutes les 2 secondes dans la table
+  `station_direct`, que les bureaux lisent (sans piloter aucun équipement) ;
 - la base PostgreSQL de la station n'est accessible qu'à travers un VPN (Tailscale, adresses `100.64.0.0/10`), avec un
   compte dédié `ltstation_bureau` (droits de lecture et d'écriture, jamais propriétaire des tables) ;
 - pourquoi pas le mode « serveur distant » : le lecteur de cartes est piloté par le serveur du poste, et un serveur ne

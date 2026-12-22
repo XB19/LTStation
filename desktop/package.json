@@ -1,7 +1,7 @@
 {
   "name": "ltstation-station",
   "productName": "LTStation Station",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Logiciel Station (caisse, cartes, postes, rapports) — application de bureau avec serveur intégré",
   "main": "main.js",
   "private": true,
@@ -22,21 +22,27 @@
     },
     "files": [
       "main.js",
+      "updater.js",
       "preload.js",
       "settings.html",
       "setup.html",
-      "loading.html"
+      "loading.html",
+      "assets/*"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "assets/lct.ico"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "shortcutName": "LTStation Station",
+      "shortcutName": "LCT",
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "runAfterFinish": true
+      "runAfterFinish": true,
+      "uninstallDisplayName": "LCT ${version}",
+      "include": "installer.nsh",
+      "artifactName": "LCT-Station-Setup-${version}.${ext}"
     },
     "extraResources": [
       {
@@ -51,6 +57,22 @@
         "from": "../backend/target/center-1.0.0.jar",
         "to": "server/center.jar"
       }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "XB19",
+        "repo": "LTStation",
+        "releaseType": "release"
+      }
     ]
+  },
+  "dependencies": {
+    "electron-updater": "6.3.9"
+  },
+  "author": "Kapi Consult",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/XB19/LTStation.git"
   }
 }

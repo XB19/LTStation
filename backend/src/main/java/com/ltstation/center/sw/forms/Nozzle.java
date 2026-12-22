@@ -200,13 +200,30 @@ public class Nozzle extends SwForm {
                     thread.start();
                     return;
                 } catch (RuntimeException ex) {
-                    NozLog.writeLog("Open Port-" + r.i("NozPort") + " Failed! " + ex.getMessage());
+                    NozLog.writeLog("Pistolet " + nozId + ", port COM" + r.i("NozPort") + " non ouvert : " + ex.getMessage());
                     return;
                 }
             }
-            NozLog.writeLog("Lost important Message,Please Complete");
+            NozLog.writeLog("Pistolet " + nozId + " : réglages impossibles à lire (port, cuve ou prix manquant)");
         } catch (RuntimeException ex2) {
             NozLog.writeLog("Error:" + ex2.getMessage());
+        }
+    }
+
+    /** Poste de bureau : tuile affichée sans ouvrir de port ; son état arrive ensuite du PC de la station (Mirror). */
+    public void ShowOnly(int nozId) {
+        NozID = nozId;
+        try {
+            Row r = nozInfo(nozId);
+            if (r != null) {
+                UpdateView(nozId, BaseFunction.GetOilNameByCode(r.i("NozOilType")), dec(r.get("NozPPU")));
+            } else {
+                c("NozName").Text("N°" + nozId);
+            }
+            c("FuelType").BackColor("DimGray");
+            c("FuelType").Text("En attente de la station");
+        } catch (RuntimeException ex) {
+            NozLog.writeLog("Tuile du pistolet " + nozId + " impossible : " + ex.getMessage());
         }
     }
 
@@ -1261,7 +1278,7 @@ public class Nozzle extends SwForm {
                 c("FuelType").BackColor("LightGreen");
                 c("FuelType").Text(zh ? "通讯正常" : "Communication établie");
             } else {
-                c("FuelType").BackColor("LightGray");
+                c("FuelType").BackColor("DimGray");
                 c("FuelType").Text(zh ? "通讯失败" : "Échec de la communication");
             }
         }

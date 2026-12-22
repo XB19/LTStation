@@ -114,6 +114,18 @@
                     </annotationProcessorPaths>
                 </configuration>
             </plugin>
+            <!-- Accès au lecteur de cartes : permet à Operate de rouvrir l'accès PC/SC après un arrêt du service Windows -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <archive>
+                        <manifestEntries>
+                            <Add-Opens>java.smartcardio/sun.security.smartcardio</Add-Opens>
+                        </manifestEntries>
+                    </archive>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>

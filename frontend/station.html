@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LTStation Station</title>
+    <title>LCT</title>
+    <link rel="icon" type="image/png" href="/lct-icone.png" />
     <script>
       // Thème appliqué avant le premier affichage (même clé que src/theme/ThemeProvider.tsx)
       try {
@@ -16,10 +17,16 @@
     <style>
       html { background: #f3f3f9; }
       html[data-theme='dark'] { background: #000; color-scheme: dark; }
+      /* Écran de chargement (repris par SwApp tant que le serveur ne répond pas) */
+      .lct-splash { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; background: #102a5c; }
+      .lct-splash img { width: 240px; }
+      .lct-splash i { width: 34px; height: 34px; margin-top: 34px; box-sizing: border-box; border: 4px solid rgba(255, 255, 255, .3);
+        border-top-color: #fff; border-radius: 50%; animation: lct-spin 1s linear infinite; }
+      @keyframes lct-spin { to { transform: rotate(360deg); } }
     </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="lct-splash"><img src="/lct-blanc.png" alt="LCT, Lomé Container Terminal" /><i></i></div></div>
     <script type="module" src="/src/station/main.tsx"></script>
   </body>
 </html>

@@ -38,7 +38,8 @@ public class CreatePSAM extends SwForm {
             c("Reader").SelectedIndex(0);
             return true;
         }
-        MessageBox(L("CardReaderDisconnect"));
+        com.ltstation.center.sw.hw.Operate.noReader();
+        MessageBox(com.ltstation.center.sw.hw.Operate.why(L("CardReaderDisconnect")));
         return false;
     }
 

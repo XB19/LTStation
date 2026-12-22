@@ -172,7 +172,7 @@ public class CardMake extends CardFormBase {
             c("Reader").SelectedIndex(idx >= 0 ? idx : 0);
             return true;
         }
-        com.ltstation.center.sw.hw.Operate.setLastError("aucun lecteur de cartes vu par l'application (pilote, câble USB, ou relancer LTStation après avoir branché le lecteur)");
+        com.ltstation.center.sw.hw.Operate.noReader();
         MessageBox(com.ltstation.center.sw.hw.Operate.why(L("CardReaderDisconnect")));
         return false;
     }

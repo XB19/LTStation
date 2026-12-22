@@ -1,0 +1,473 @@
+{
+ "name": "Diagnostic",
+ "title": "Diagnostic : erreurs de tous les postes",
+ "size": [
+  1240,
+  660
+ ],
+ "controls": [
+  {
+   "name": "FilterBox",
+   "type": "GroupBox",
+   "parent": "$this",
+   "loc": [
+    4,
+    34
+   ],
+   "size": [
+    1232,
+    104
+   ],
+   "text": "",
+   "dock": "top",
+   "visible": true,
+   "z": 0,
+   "order": 3
+  },
+  {
+   "name": "InfoBox",
+   "type": "GroupBox",
+   "parent": "$this",
+   "loc": [
+    4,
+    138
+   ],
+   "size": [
+    1232,
+    34
+   ],
+   "text": "",
+   "dock": "top",
+   "visible": true,
+   "z": 0,
+   "order": 2
+  },
+  {
+   "name": "DetailBox",
+   "type": "GroupBox",
+   "parent": "$this",
+   "loc": [
+    4,
+    480
+   ],
+   "size": [
+    1232,
+    176
+   ],
+   "text": "Détail de la ligne choisie",
+   "dock": "bottom",
+   "visible": true,
+   "z": 0,
+   "order": 1
+  },
+  {
+   "name": "ListBox",
+   "type": "GroupBox",
+   "parent": "$this",
+   "loc": [
+    4,
+    172
+   ],
+   "size": [
+    1232,
+    308
+   ],
+   "text": "Erreurs",
+   "dock": "fill",
+   "visible": true,
+   "z": 0,
+   "order": 0
+  },
+  {
+   "name": "Row1",
+   "type": "Panel",
+   "parent": "FilterBox",
+   "loc": [
+    3,
+    17
+   ],
+   "size": [
+    1226,
+    40
+   ],
+   "text": "",
+   "dock": "top",
+   "visible": true,
+   "z": 0,
+   "order": 1
+  },
+  {
+   "name": "Row2",
+   "type": "Panel",
+   "parent": "FilterBox",
+   "loc": [
+    3,
+    57
+   ],
+   "size": [
+    1226,
+    44
+   ],
+   "text": "",
+   "dock": "fill",
+   "visible": true,
+   "z": 0,
+   "order": 0
+  },
+  {
+   "name": "l1",
+   "type": "Label",
+   "parent": "Row1",
+   "loc": [
+    10,
+    12
+   ],
+   "size": [
+    40,
+    14
+   ],
+   "text": "PC :",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 6
+  },
+  {
+   "name": "PosteBox",
+   "type": "SkinComboBox",
+   "parent": "Row1",
+   "loc": [
+    54,
+    6
+   ],
+   "size": [
+    180,
+    23
+   ],
+   "text": "",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 7
+  },
+  {
+   "name": "l2",
+   "type": "Label",
+   "parent": "Row1",
+   "loc": [
+    250,
+    12
+   ],
+   "size": [
+    60,
+    14
+   ],
+   "text": "Période :",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 8
+  },
+  {
+   "name": "PeriodBox",
+   "type": "SkinComboBox",
+   "parent": "Row1",
+   "loc": [
+    314,
+    6
+   ],
+   "size": [
+    130,
+    23
+   ],
+   "text": "",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 9
+  },
+  {
+   "name": "l3",
+   "type": "Label",
+   "parent": "Row1",
+   "loc": [
+    460,
+    12
+   ],
+   "size": [
+    60,
+    14
+   ],
+   "text": "Niveau :",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 10
+  },
+  {
+   "name": "LevelBox",
+   "type": "SkinComboBox",
+   "parent": "Row1",
+   "loc": [
+    524,
+    6
+   ],
+   "size": [
+    140,
+    23
+   ],
+   "text": "",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 11
+  },
+  {
+   "name": "l4",
+   "type": "Label",
+   "parent": "Row1",
+   "loc": [
+    680,
+    12
+   ],
+   "size": [
+    70,
+    14
+   ],
+   "text": "Contient :",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 12
+  },
+  {
+   "name": "SearchBox",
+   "type": "TextBox",
+   "parent": "Row1",
+   "loc": [
+    754,
+    6
+   ],
+   "size": [
+    240,
+    23
+   ],
+   "text": "",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 13
+  },
+  {
+   "name": "SearchBtn",
+   "type": "SkinButton",
+   "parent": "Row2",
+   "loc": [
+    10,
+    6
+   ],
+   "size": [
+    120,
+    30
+   ],
+   "text": "Actualiser",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 14,
+   "style": {
+    "back": "transparent"
+   }
+  },
+  {
+   "name": "ReaderBtn",
+   "type": "SkinButton",
+   "parent": "Row2",
+   "loc": [
+    140,
+    6
+   ],
+   "size": [
+    210,
+    30
+   ],
+   "text": "Lecteur de cartes de ce PC",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 15,
+   "style": {
+    "back": "transparent"
+   }
+  },
+  {
+   "name": "ExportBtn",
+   "type": "SkinButton",
+   "parent": "Row2",
+   "loc": [
+    360,
+    6
+   ],
+   "size": [
+    220,
+    30
+   ],
+   "text": "Exporter pour le fournisseur",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 16,
+   "style": {
+    "back": "transparent"
+   }
+  },
+  {
+   "name": "InfoLabel",
+   "type": "Label",
+   "parent": "InfoBox",
+   "loc": [
+    10,
+    8
+   ],
+   "size": [
+    1100,
+    14
+   ],
+   "text": "",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 17
+  },
+  {
+   "name": "ErrorView",
+   "type": "SkinDataGridView",
+   "parent": "ListBox",
+   "loc": [
+    3,
+    17
+   ],
+   "size": [
+    1226,
+    348
+   ],
+   "text": "",
+   "dock": "fill",
+   "visible": true,
+   "z": 0,
+   "order": 0,
+   "init": {
+    "ReadOnly": true
+   },
+   "style": {
+    "font": {
+     "family": "微软雅黑",
+     "size": 9.0,
+     "bold": false,
+     "italic": false,
+     "underline": false
+    },
+    "border": "fixed3d"
+   }
+  },
+  {
+   "name": "DetailText",
+   "type": "RichTextBox",
+   "parent": "DetailBox",
+   "loc": [
+    8,
+    20
+   ],
+   "size": [
+    1200,
+    146
+   ],
+   "text": "",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 19,
+   "init": {
+    "ReadOnly": true
+   }
+  }
+ ],
+ "columns": {
+  "ErrorView": [
+   {
+    "name": "At",
+    "header": "Date",
+    "visible": true,
+    "prop": null,
+    "readOnly": true,
+    "width": 140
+   },
+   {
+    "name": "Level",
+    "header": "Niveau",
+    "visible": true,
+    "prop": null,
+    "readOnly": true,
+    "width": 100
+   },
+   {
+    "name": "Text",
+    "header": "Ce qui s'est passé",
+    "visible": true,
+    "prop": null,
+    "readOnly": true,
+    "width": 560
+   },
+   {
+    "name": "Count",
+    "header": "Fois",
+    "visible": true,
+    "prop": null,
+    "readOnly": true,
+    "width": 50
+   },
+   {
+    "name": "Poste",
+    "header": "PC",
+    "visible": true,
+    "prop": null,
+    "readOnly": true,
+    "width": 120
+   },
+   {
+    "name": "User",
+    "header": "Utilisateur",
+    "visible": true,
+    "prop": null,
+    "readOnly": true,
+    "width": 120
+   },
+   {
+    "name": "Source",
+    "header": "Origine",
+    "visible": true,
+    "prop": null,
+    "readOnly": true,
+    "width": 120
+   }
+  ]
+ },
+ "events": {
+  "$this": {
+   "Load": "Diagnostic_Load"
+  },
+  "SearchBtn": {
+   "Click": "SearchBtn_Click"
+  },
+  "ReaderBtn": {
+   "Click": "ReaderBtn_Click"
+  },
+  "ExportBtn": {
+   "Click": "ExportBtn_Click"
+  },
+  "ErrorView": {
+   "CellClick": "ErrorView_CellClick"
+  }
+ },
+ "menus": {}
+}

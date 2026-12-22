@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Button, Modal, Result, Spin } from 'antd'
+import { Button, Modal, Result } from 'antd'
 import { get, post } from '../api/http'
 import RemoteForm from './winforms/RemoteForm'
 import { tr } from './winforms/WinForm'
+import UpdateButton from './UpdateButton'
 
 /**
  * Logiciel Station (StationSoftware.exe) : démarrage comme Program.cs.
@@ -85,17 +86,18 @@ export default function SwApp() {
     setOpened((o) => [...o, { key: Date.now() + Math.random(), form, args, parent, attachId }])
 
   if (stage.kind === 'boot') {
-    return <div style={{ height: '100vh', display: 'grid', placeItems: 'center' }}><Spin size="large" /></div>
+    return <div className="lct-splash"><img src="/lct-blanc.png" alt="LCT, Lomé Container Terminal" /><i /></div>
   }
   if (stage.kind === 'exit') {
     return (
-      <Result status="info" title={CARD_MAKE ? 'CardMake' : 'Station SoftWare'} subTitle={stage.text ? tr(stage.text) : 'Le logiciel a été fermé.'}
+      <Result icon={<img src="/lct-blanc.png" alt="LCT, Lomé Container Terminal" className="lct-plaque" />} title={CARD_MAKE ? 'Création de cartes' : 'LCT'} subTitle={stage.text ? tr(stage.text) : 'Le logiciel a été fermé.'}
         extra={<Button type="primary" onClick={start}>Relancer</Button>} />
     )
   }
   if (stage.kind === 'form') {
     return (
       <div className="sw-desktop">
+        <UpdateButton />
         {/* key : une fenêtre neuve à chaque étape (sinon l'état de la page de connexion passerait à la fenêtre principale) */}
         <RemoteForm key={`form:${stage.form}`} form={stage.form} args={stage.args} onOpen={open}
           onClose={(result) => {
@@ -112,6 +114,7 @@ export default function SwApp() {
   }
   return (
     <div className="sw-main">
+      <UpdateButton />
       {/* Main_UI de CardMake garde sa taille d'origine (497 × 563) */}
       <div className={CARD_MAKE ? 'sw-cardmake' : undefined} style={CARD_MAKE ? undefined : { display: 'contents' }}>
         <RemoteForm key={`main:${stage.form}`} form={stage.form} framed={false} onOpen={open} onClose={() => setStage({ kind: 'exit' })} />

@@ -74,6 +74,16 @@ public class Ctl {
         props.put(k, v);
     }
 
+    /** Valeurs copiées d'un autre poste : pas d'événement, renvoyées à l'écran seulement si elles changent. */
+    void mirror(Map<String, Object> values) {
+        values.forEach((k, v) -> {
+            if (!java.util.Objects.equals(props.get(k), v)) {
+                props.put(k, v);
+                dirty = true;
+            }
+        });
+    }
+
     // ------------------------------------------------------------ Text
 
     public String Text() {

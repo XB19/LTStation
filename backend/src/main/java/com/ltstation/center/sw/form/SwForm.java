@@ -253,23 +253,47 @@ public abstract class SwForm {
         return Sugar.p(kv);
     }
 
+    // ------------------------------------------------------------ copie d'une tuile sur un autre poste
+
+    /** Propriétés affichées des contrôles (textes, couleurs, images), envoyées aux postes de bureau. */
+    public Map<String, Map<String, Object>> Snapshot() {
+        Map<String, Map<String, Object>> out = new LinkedHashMap<>();
+        ctls.forEach((n, c) -> out.put(n, new LinkedHashMap<>(c.props())));
+        return out;
+    }
+
+    /** Applique l'état reçu du PC de la station ; seuls les contrôles qui changent sont renvoyés à l'écran. */
+    public void Mirror(Map<String, Map<String, Object>> state) {
+        state.forEach((n, props) -> c(n).mirror(props));
+    }
+
     // ------------------------------------------------------------ boîtes de dialogue
 
     /** Message .NET d'une référence nulle (NullReferenceException) à la place du message Java. */
     static String dotNet(String text) {
-        if (text == null || text.startsWith("Cannot invoke \"") || text.startsWith("Cannot read field") || text.startsWith("Cannot load from")
+        if (text == null || text.startsWith("Object reference not set") || text.startsWith("Cannot invoke \"") || text.startsWith("Cannot read field") || text.startsWith("Cannot load from")
             || text.startsWith("Cannot store to") || text.startsWith("Cannot read the array length")) {
-            return "Object reference not set to an instance of an object.";
+            return "Une information attendue manque (fiche incomplète ou réponse vide du serveur). Détail dans Réglages système > Diagnostic.";
         }
         if (text.startsWith("Index ") && text.contains("out of bounds for length")) {
-            return "Index was outside the bounds of the array.";
+            return "Élément introuvable dans la liste. Détail dans Réglages système > Diagnostic.";
         }
         return text;
     }
 
     /** MessageBox.Show(texte) */
+    private static final java.util.regex.Pattern SUCCESS = java.util.regex.Pattern.compile(
+        "succès|réussi|effectuée?s?\\b|enregistrée?s?\\b|terminée?s?\\b|importée?|choisissez|saisissez|confirm", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    private void remember(String text) {
+        if (text != null && !text.isBlank() && (!SUCCESS.matcher(text).find() || text.contains("non enregistré"))) {
+            com.ltstation.center.sw.core.ErrorJournal.add("Message", formName, text, "");
+        }
+    }
+
     protected void MessageBox(String text) {
         JOURNAL.info("Message affiché [{}] : {}", formName, text);
+        remember(text);
         messages.add(Map.of("text", dotNet(text)));
     }
 
@@ -309,6 +333,7 @@ public abstract class SwForm {
     /** MessageBox.Show(texte, titre) */
     protected void MessageBox(String text, String caption) {
         JOURNAL.info("Message affiché [{}] {} : {}", formName, caption, text);
+        remember(text);
         messages.add(Map.of("text", dotNet(text), "caption", caption == null ? "" : caption));
     }
 

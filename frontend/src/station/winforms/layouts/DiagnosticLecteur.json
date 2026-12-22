@@ -1,0 +1,245 @@
+{
+ "name": "DiagnosticLecteur",
+ "title": "Contrôle du lecteur de cartes",
+ "size": [
+  1120,
+  640
+ ],
+ "controls": [
+  {
+   "name": "ActionBox",
+   "type": "GroupBox",
+   "parent": "$this",
+   "loc": [
+    4,
+    34
+   ],
+   "size": [
+    1112,
+    56
+   ],
+   "text": "",
+   "dock": "top",
+   "visible": true,
+   "z": 0,
+   "order": 3
+  },
+  {
+   "name": "InfoBox",
+   "type": "GroupBox",
+   "parent": "$this",
+   "loc": [
+    4,
+    90
+   ],
+   "size": [
+    1112,
+    34
+   ],
+   "text": "",
+   "dock": "top",
+   "visible": true,
+   "z": 0,
+   "order": 2
+  },
+  {
+   "name": "ListBox",
+   "type": "GroupBox",
+   "parent": "$this",
+   "loc": [
+    4,
+    304
+   ],
+   "size": [
+    1112,
+    332
+   ],
+   "text": "Tous les points contrôlés",
+   "dock": "fill",
+   "visible": true,
+   "z": 0,
+   "order": 0
+  },
+  {
+   "name": "DetailBox",
+   "type": "GroupBox",
+   "parent": "$this",
+   "loc": [
+    4,
+    124
+   ],
+   "size": [
+    1112,
+    180
+   ],
+   "text": "Ce qui bloque, et quoi faire",
+   "dock": "top",
+   "visible": true,
+   "z": 0,
+   "order": 1
+  },
+  {
+   "name": "DetailText",
+   "type": "RichTextBox",
+   "parent": "DetailBox",
+   "loc": [
+    8,
+    20
+   ],
+   "size": [
+    1080,
+    150
+   ],
+   "text": "",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 4,
+   "init": {
+    "ReadOnly": true
+   }
+  },
+  {
+   "name": "CheckBtn",
+   "type": "SkinButton",
+   "parent": "ActionBox",
+   "loc": [
+    10,
+    14
+   ],
+   "size": [
+    180,
+    30
+   ],
+   "text": "Contrôler le lecteur",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 5,
+   "style": {
+    "back": "transparent"
+   }
+  },
+  {
+   "name": "ExportBtn",
+   "type": "SkinButton",
+   "parent": "ActionBox",
+   "loc": [
+    200,
+    14
+   ],
+   "size": [
+    220,
+    30
+   ],
+   "text": "Exporter pour le fournisseur",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 6,
+   "style": {
+    "back": "transparent"
+   }
+  },
+  {
+   "name": "InfoLabel",
+   "type": "Label",
+   "parent": "InfoBox",
+   "loc": [
+    10,
+    8
+   ],
+   "size": [
+    1000,
+    14
+   ],
+   "text": "",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 7
+  },
+  {
+   "name": "CheckView",
+   "type": "SkinDataGridView",
+   "parent": "ListBox",
+   "loc": [
+    3,
+    17
+   ],
+   "size": [
+    1106,
+    492
+   ],
+   "text": "",
+   "dock": "fill",
+   "visible": true,
+   "z": 0,
+   "order": 0,
+   "init": {
+    "ReadOnly": true
+   },
+   "style": {
+    "font": {
+     "family": "微软雅黑",
+     "size": 9.0,
+     "bold": false,
+     "italic": false,
+     "underline": false
+    },
+    "border": "fixed3d"
+   }
+  }
+ ],
+ "columns": {
+  "CheckView": [
+   {
+    "name": "Level",
+    "header": "État",
+    "visible": true,
+    "prop": null,
+    "readOnly": true,
+    "width": 100
+   },
+   {
+    "name": "Title",
+    "header": "Point contrôlé",
+    "visible": true,
+    "prop": null,
+    "readOnly": true,
+    "width": 230
+   },
+   {
+    "name": "Finding",
+    "header": "Constat",
+    "visible": true,
+    "prop": null,
+    "readOnly": true,
+    "width": 430
+   },
+   {
+    "name": "Action",
+    "header": "À faire",
+    "visible": true,
+    "prop": null,
+    "readOnly": true,
+    "width": 330
+   }
+  ]
+ },
+ "events": {
+  "$this": {
+   "Load": "DiagnosticLecteur_Load"
+  },
+  "CheckView": {
+   "CellClick": "CheckView_CellClick"
+  },
+  "CheckBtn": {
+   "Click": "CheckBtn_Click"
+  },
+  "ExportBtn": {
+   "Click": "ExportBtn_Click"
+  }
+ },
+ "menus": {}
+}

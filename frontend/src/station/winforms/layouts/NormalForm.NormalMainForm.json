@@ -1305,7 +1305,7 @@
     {
      "name": "toolStripStatusLabel1",
      "type": "ToolStripStatusLabel",
-     "text": "Blue Sky",
+     "text": "LCT",
      "visible": true,
      "items": []
     },

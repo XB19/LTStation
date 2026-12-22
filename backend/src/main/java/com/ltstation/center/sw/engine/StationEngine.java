@@ -430,7 +430,7 @@ public class StationEngine {
             }
             return Wire.parseRow(BaseFunction.DecryptByAES(r.Mess()));
         } catch (RuntimeException e) {
-            showError("Version" + e.getMessage());
+            showError("Version : " + e.getMessage());
             return null;
         }
     }
@@ -916,13 +916,13 @@ public class StationEngine {
                     }
                 }
                 if (!uploadNozStatue()) {
-                    stationLog.writeLog("NozStatue Upload Error");
+                    stationLog.writeLog("Envoi de l'état des pistolets au Center impossible");
                 }
                 if (!uploadTankStatue()) {
-                    stationLog.writeLog("Tank Update Error");
+                    stationLog.writeLog("Envoi de l'état des cuves au Center impossible");
                 }
                 if (!uploadTankHistory()) {
-                    stationLog.writeLog("Tank History Upload Error");
+                    stationLog.writeLog("Envoi de l'historique des cuves au Center impossible");
                 }
                 IniInfo.CurrentShift = currentShift();
             } catch (RuntimeException ignored) {

@@ -6,6 +6,7 @@ const { spawn, execFile } = require('child_process')
 const fs = require('fs')
 const http = require('http')
 const path = require('path')
+const setupUpdater = require('./updater')
 
 const SMOKE = process.argv.includes('--smoke')
 const configFile = () => path.join(app.getPath('userData'), 'config.json')
@@ -227,8 +228,9 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 680,
     show: !SMOKE,
-    title: 'LTStation Station',
-    backgroundColor: '#0b2f2c',
+    title: 'LCT',
+    icon: path.join(__dirname, 'assets', 'lct.ico'),
+    backgroundColor: '#102a5c',
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, offscreen: SMOKE },
   })
@@ -237,7 +239,7 @@ function createWindow() {
   // Fenêtres d'impression (tickets, rapports) ouvertes par window.open dans l'application ; liens externes dans le navigateur
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url === 'about:blank' || url.startsWith(baseUrl(readConfig()))) {
-      return { action: 'allow', overrideBrowserWindowOptions: { width: 480, height: 700, autoHideMenuBar: true } }
+      return { action: 'allow', overrideBrowserWindowOptions: { icon: path.join(__dirname, 'assets', 'lct.ico'), width: 480, height: 700, autoHideMenuBar: true } }
     }
     shell.openExternal(url)
     return { action: 'deny' }
@@ -302,6 +304,21 @@ ipcMain.handle('setup:save', async (_e, values) => {
   openStation()
 })
 
+// Bouton « Mise à jour » : le serveur intégré (pompes comprises) est arrêté proprement avant l'installation
+setupUpdater({
+  journal,
+  getWindow: () => win,
+  beforeInstall: async () => {
+    showLoading('Installation de la mise à jour, le logiciel va se rouvrir…')
+    quitting = true
+    await stopServer()
+  },
+  afterFailure: () => {
+    quitting = false
+    openStation()
+  },
+})
+
 function menu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     {
@@ -355,5 +372,5 @@ app.on('window-all-closed', () => app.quit())
 
 process.on('uncaughtException', (err) => {
   journal('ERROR', `Erreur de l'application : ${err && err.stack ? err.stack : err}`)
-  dialog.showErrorBox('LTStation Station', String(err && err.stack ? err.stack : err))
+  dialog.showErrorBox('LCT', String(err && err.stack ? err.stack : err))
 })

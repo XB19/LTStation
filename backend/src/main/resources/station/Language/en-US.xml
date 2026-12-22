@@ -409,7 +409,7 @@
   <ValidDatetime>ValidDatetime</ValidDatetime>
   <Issuer>Issuer</Issuer>
 
-  <ICSystem>Station SoftWare</ICSystem>
+  <ICSystem>LCT</ICSystem>
   <DepositTime>DepositTime</DepositTime>
   <MasterCard>MasterCard</MasterCard>
 

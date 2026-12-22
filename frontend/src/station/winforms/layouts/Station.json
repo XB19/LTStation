@@ -1,6 +1,6 @@
 {
  "name": "Station",
- "title": "Station SoftWare",
+ "title": "LCT",
  "size": [
   1259,
   838
@@ -665,6 +665,9 @@
   },
   "ChangePwdItem": {
    "Click": "BaseMessage_Click"
+  },
+  "DiagnosticItem": {
+   "Click": "BaseMessage_Click"
   }
  },
  "menus": {
@@ -989,7 +992,7 @@
     {
      "name": "toolStripStatusLabel1",
      "type": "ToolStripStatusLabel",
-     "text": "Blue Sky",
+     "text": "LCT",
      "visible": true,
      "items": []
     },
@@ -1157,6 +1160,13 @@
        "name": "ChangePwdItem",
        "type": "ToolStripMenuItem",
        "text": "Change My Password",
+       "visible": true,
+       "items": []
+      },
+      {
+       "name": "DiagnosticItem",
+       "type": "ToolStripMenuItem",
+       "text": "Diagnostic (erreurs, lecteur)",
        "visible": true,
        "items": []
       },
