@@ -66,6 +66,25 @@ class ReaderDiagnosticTest {
         assertTrue(t.contains("INTERDIT des appareils USB") && t.contains("n'est plus branché"), t);
     }
 
+    /** PowerShell rend un objet au lieu d'un tableau quand il n'y a qu'un élément. */
+    @Test
+    void singleItemsAreRead() throws Exception {
+        String one = READY.substring(1, READY.length() - 1).replace("\"code\":0", "\"code\":22");
+        assertTrue(first(w("Manual", ACL, one, "{}", "[]"), "SCARD_E_NO_READERS_AVAILABLE", null).contains("DÉSACTIVÉ dans le Gestionnaire"));
+        JsonNode busy = new ObjectMapper().readTree(w("Manual", ACL, READY, "{}", "[]").toString().replace("\"winscard\":[]", "\"winscard\":{\"name\":\"autre.exe\",\"pid\":\"1\"}"));
+        assertTrue(ReaderDiagnostic.analyse(busy, "", List.of(), null).stream().anyMatch(k -> k.finding().contains("autre.exe")));
+    }
+
+    /** Lecteur prêt sans carte : le message ne doit pas dire que le lecteur est déconnecté. */
+    @Test
+    void noCardIsNotDisconnected() {
+        Operate.setLastError(Operate.NO_CARD + " : poser la carte");
+        assertTrue(Operate.why("Lecteur de cartes déconnecté").startsWith("Aucune carte sur le lecteur"));
+        Operate.setLastError("service arrêté");
+        assertTrue(Operate.why("Lecteur de cartes déconnecté").startsWith("Lecteur de cartes déconnecté : service"));
+        Operate.setLastError("");
+    }
+
     @Test
     void unplugged() throws Exception {
         assertTrue(first(w("Manual", ACL, "[]", "{}", "[]"), "SCARD_E_NO_READERS_AVAILABLE", null).contains("a déjà fonctionné sur ce PC"));

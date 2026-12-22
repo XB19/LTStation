@@ -51,8 +51,14 @@ foreach ($block in $list) {
 # Lecteurs ACS deja branches un jour sur ce PC, meme absents aujourd'hui
 $known = @(Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Enum\USB' | Where-Object { $_.PSChildName -like 'VID_072F*' } | ForEach-Object { $_.PSChildName })
 
-$changes = @(); $installed = @(); $pnp = @()
+$changes = @(); $installed = @(); $pnp = @(); $other = @()
 if (-not $quick) {
+# Lecteurs de badges Hikvision (DS-K1F...) : vus par Windows comme un simple appareil USB, inutilisables par le logiciel
+foreach ($id in @(Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Enum\USB\VID_0483&PID_5750' | ForEach-Object { "USB\VID_0483&PID_5750\$($_.PSChildName)" })) {
+    if (-not (Get-PnpDevice -InstanceId $id -PresentOnly)) { continue }
+    $n = "$((Get-PnpDeviceProperty -InstanceId $id -KeyName 'DEVPKEY_Device_BusReportedDeviceDesc').Data)"
+    if ($n -like 'DS-K*') { $other += @{ name = "Hikvision $n" } }
+}
 $since = (Get-Date).AddDays(-60)
 $changes = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Id = 7040; StartTime = $since } -MaxEvents 400 |
     Where-Object { "$($_.Properties[3].Value)" -in 'SCardSvr', 'ScDeviceEnum', 'CertPropSvc' } | Select-Object -First 10 | ForEach-Object {
@@ -81,5 +87,5 @@ $me = [Security.Principal.WindowsIdentity]::GetCurrent()
     admin = (New-Object Security.Principal.WindowsPrincipal $me).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     account = $me.Name
     winscard = $users
-    serviceChanges = $changes; installed = $installed; pnp = $pnp
+    serviceChanges = $changes; installed = $installed; other = @($other); pnp = $pnp
 } | ConvertTo-Json -Depth 5 -Compress

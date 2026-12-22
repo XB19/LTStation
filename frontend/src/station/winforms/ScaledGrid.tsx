@@ -5,7 +5,7 @@ import { Children, useLayoutEffect, useRef, useState, type ReactNode } from 'rea
  * agrandie (zoom CSS, qui agrandit aussi le texte et les positions) pour occuper l'espace disponible.
  * Le zoom suit la taille du conteneur ; il ne descend pas sous `minZoom` (barre de défilement au-delà).
  */
-export default function ScaledGrid({ cols, itemW, itemH, gap = 18, minZoom = 0.6, maxZoom = 2.2, children }: {
+export default function ScaledGrid({ cols, itemW, itemH, gap = 18, minZoom = 0.6, maxZoom = 1.2, children }: {
   cols: number
   itemW: number
   itemH: number

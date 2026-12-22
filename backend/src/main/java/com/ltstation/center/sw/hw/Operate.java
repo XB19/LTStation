@@ -205,12 +205,19 @@ public class Operate {
         }
     }
 
+    /** Lecteur prêt, mais rien n'est posé dessus. */
+    static final String NO_CARD = "Aucune carte sur le lecteur";
+
     /** Message d'erreur complété par la cause précise du dernier échec, s'il y en a une. */
     public static String why(String message) {
         String w = lastError;
         // Une cause ancienne (autre opération) n'est jamais rattachée au message en cours
         if (System.currentTimeMillis() - lastErrorAt > 30_000L) {
             w = "";
+        }
+        if (w != null && w.startsWith(NO_CARD)) {
+            // Le lecteur fonctionne : ne pas annoncer « lecteur déconnecté »
+            return w;
         }
         return w == null || w.isEmpty() ? message : message + " : " + w;
     }
@@ -293,7 +300,8 @@ public class Operate {
                 setLastError(cause.isEmpty() ? french(presenceCode) : cause);
                 return false;
             }
-            setLastError("aucune carte détectée : poser la carte à plat sur le dessus du lecteur (lecteurs vus : " + names + ")");
+            LOG.info("Lecteurs vus : {}", names);
+            setLastError(NO_CARD + " : poser la carte à plat sur le dessus du lecteur, la laisser en place, puis réessayer");
             return false;
         }
         try {

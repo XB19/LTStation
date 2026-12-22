@@ -45,6 +45,17 @@ Avant de brancher : installer les pilotes du fabricant (lecteur de cartes, câbl
 - Cartes : premiers essais sur des cartes de test, jamais sur des cartes de clients.
 
 
+MISE À JOUR D'UN PC DÉJÀ INSTALLÉ
+---------------------------------
+Double-cliquer sur METTRE-A-JOUR-LCT.bat, dans la session Windows qui utilise le logiciel, puis répondre O.
+- Il prend la dernière version sur GitHub (environ 200 Mo), la vérifie, l'installe et relance LCT.
+- PC sans Internet : copier LCT-Station-Setup-x.y.z.exe dans le même dossier que ce fichier, il sera utilisé.
+- Commencer par le PC de la station, hors distribution, puis les postes de bureau.
+- Réglages, base de données, clés des cartes, accès VPN, journaux et pilote mwrf32.dll sont gardés.
+- À partir de la version 1.5.0, le bouton « Mise à jour » du logiciel fait la même chose.
+- En cas d'échec, envoyer le fichier %TEMP%\mise-a-jour-lct.log
+
+
 EN CAS DE PROBLÈME
 ------------------
 Noter : l'écran, l'action faite, le message exact (une photo suffit), l'heure.

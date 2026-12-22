@@ -97,7 +97,7 @@ public final class ReaderDiagnostic {
         s.put("Filtres installés sur les lecteurs de cartes", w.path("classFilters").asText(""));
         s.put("Option Windows « Carte à puce Plug and Play »", w.path("scpnp").asText(""));
         w.path("policies").fields().forEachRemaining(e -> s.put("Stratégie " + e.getKey(), e.getValue().asText()));
-        for (JsonNode d : w.path("devices")) {
+        for (JsonNode d : items(w, "devices")) {
             s.put("Lecteur « " + d.path("name").asText() + " »", problem(d.path("code").asInt()));
             if (!d.path("filters").asText("").isEmpty()) {
                 s.put("Filtres du lecteur « " + d.path("name").asText() + " »", d.path("filters").asText());
@@ -197,6 +197,18 @@ public final class ReaderDiagnostic {
 
     // ------------------------------------------------------------ analyse
 
+    /** Liste d'éléments : PowerShell rend l'élément seul, sans tableau, quand il n'y en a qu'un. */
+    private static List<JsonNode> items(JsonNode w, String key) {
+        JsonNode n = w.path(key);
+        List<JsonNode> out = new ArrayList<>();
+        if (n.isArray()) {
+            n.forEach(out::add);
+        } else if (!n.isMissingNode() && !n.isNull() && !(n.isObject() && n.isEmpty())) {
+            out.add(n);
+        }
+        return out;
+    }
+
     private static String start(String s) {
         return switch (s) {
             case "Automatic" -> "automatique";
@@ -245,7 +257,7 @@ public final class ReaderDiagnostic {
         // Lecteurs vus par Windows
         int ready = 0;
         int acs = 0;
-        for (JsonNode d : w.path("devices")) {
+        for (JsonNode d : items(w, "devices")) {
             int code = d.path("code").asInt();
             String name = d.path("name").asText().isEmpty() ? "Lecteur ACS" : d.path("name").asText();
             acs++;
@@ -277,7 +289,7 @@ public final class ReaderDiagnostic {
             blocked = blocked || ready == 0;
         }
         if (acs == 0 && !blocked) {
-            boolean known = w.path("known").size() > 0;
+            boolean known = !items(w, "known").isEmpty();
             blocked = true;
             out.add(new Check(Level.ERREUR, "Lecteur de cartes", known ? "Aucun lecteur n'est branché, alors qu'un lecteur ACS a déjà fonctionné sur ce PC."
                 : "Aucun lecteur de cartes n'est branché sur ce PC.", "Brancher le lecteur ACS sur une prise USB du PC (sans multiprise USB), attendre 10 secondes, puis réessayer."));
@@ -302,17 +314,17 @@ public final class ReaderDiagnostic {
         } else {
             out.add(new Check(Level.INFO, "Comparaison", "Le lecteur n'a pas encore fonctionné depuis cette version : aucun état précédent à comparer.", ""));
         }
-        for (JsonNode c : w.path("serviceChanges")) {
+        for (JsonNode c : items(w, "serviceChanges")) {
             out.add(new Check(Level.INFO, "Historique de Windows", "Le " + c.path("at").asText() + ", le service " + c.path("service").asText() + " est passé de « "
                 + c.path("from").asText() + " » à « " + c.path("to").asText() + " » (par " + by(c) + ").", ""));
         }
-        for (JsonNode c : w.path("pnp")) {
+        for (JsonNode c : items(w, "pnp")) {
             out.add(new Check(Level.INFO, "Historique de Windows", "Le " + c.path("at").asText() + ", Windows a signalé un problème ou un retrait du lecteur (événement "
                 + c.path("id").asInt() + ").", ""));
         }
         // Programmes qui peuvent occuper la carte
         List<String> others = new ArrayList<>();
-        for (JsonNode u : w.path("winscard")) {
+        for (JsonNode u : items(w, "winscard")) {
             String n = u.path("name").asText();
             if (!n.isEmpty() && !n.equalsIgnoreCase("java.exe") && !n.equalsIgnoreCase("svchost.exe") && !others.contains(n)) {
                 others.add(n);
@@ -326,8 +338,12 @@ public final class ReaderDiagnostic {
             out.add(new Check(Level.ATTENTION, "Propagation du certificat", "Ce service de Windows lit chaque carte posée et peut l'occuper pendant une seconde.",
                 "Facultatif : mettre le service « Propagation du certificat » sur Manuel et l'arrêter."));
         }
-        for (JsonNode i : w.path("installed")) {
+        for (JsonNode i : items(w, "installed")) {
             out.add(new Check(Level.INFO, "Service installé récemment", i.path("name").asText() + ", le " + i.path("at").asText() + " (par " + by(i) + ")", ""));
+        }
+        for (JsonNode o : items(w, "other")) {
+            out.add(new Check(Level.INFO, o.path("name").asText(), "Ce lecteur est branché, mais il n'est pas compatible avec le logiciel : il sert au contrôle d'accès (badges).",
+                "Poser les cartes de carburant sur le lecteur ACS."));
         }
         if (!blocked) {
             out.add(0, new Check(Level.OK, "Lecteur de cartes", readers.isEmpty() ? "Windows voit le lecteur." : "Le logiciel voit : " + String.join(", ", readers) + ".", ""));
@@ -351,7 +367,7 @@ public final class ReaderDiagnostic {
     }
 
     private static String lastChange(JsonNode w, String service) {
-        for (JsonNode c : w.path("serviceChanges")) {
+        for (JsonNode c : items(w, "serviceChanges")) {
             if (service.equals(c.path("service").asText())) {
                 return " (changé le " + c.path("at").asText() + " par " + by(c) + ")";
             }
