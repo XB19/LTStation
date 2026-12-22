@@ -1,0 +1,214 @@
+{
+ "name": "CardPick",
+ "title": "Choisir la carte",
+ "size": [
+  820,
+  420
+ ],
+ "controls": [
+  {
+   "name": "InfoBox",
+   "type": "GroupBox",
+   "parent": "$this",
+   "loc": [
+    4,
+    34
+   ],
+   "size": [
+    812,
+    44
+   ],
+   "text": "",
+   "dock": "top",
+   "visible": true,
+   "z": 0,
+   "order": 2
+  },
+  {
+   "name": "ListBox",
+   "type": "GroupBox",
+   "parent": "$this",
+   "loc": [
+    4,
+    78
+   ],
+   "size": [
+    812,
+    292
+   ],
+   "text": "Cartes",
+   "dock": "fill",
+   "visible": true,
+   "z": 0,
+   "order": 0
+  },
+  {
+   "name": "ActionBox",
+   "type": "GroupBox",
+   "parent": "$this",
+   "loc": [
+    4,
+    370
+   ],
+   "size": [
+    812,
+    46
+   ],
+   "text": "",
+   "dock": "bottom",
+   "visible": true,
+   "z": 0,
+   "order": 1
+  },
+  {
+   "name": "InfoLabel",
+   "type": "Label",
+   "parent": "InfoBox",
+   "loc": [
+    12,
+    18
+   ],
+   "size": [
+    780,
+    14
+   ],
+   "text": "",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 3
+  },
+  {
+   "name": "CardView",
+   "type": "SkinDataGridView",
+   "parent": "ListBox",
+   "loc": [
+    3,
+    17
+   ],
+   "size": [
+    806,
+    272
+   ],
+   "text": "",
+   "dock": "fill",
+   "visible": true,
+   "z": 0,
+   "order": 0,
+   "init": {
+    "ReadOnly": true
+   },
+   "style": {
+    "font": {
+     "family": "微软雅黑",
+     "size": 9.0,
+     "bold": false,
+     "italic": false,
+     "underline": false
+    },
+    "border": "fixed3d"
+   }
+  },
+  {
+   "name": "PickBtn",
+   "type": "SkinButton",
+   "parent": "ActionBox",
+   "loc": [
+    520,
+    8
+   ],
+   "size": [
+    130,
+    30
+   ],
+   "text": "Choisir",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 5,
+   "style": {
+    "back": "transparent"
+   }
+  },
+  {
+   "name": "CloseBtn",
+   "type": "SkinButton",
+   "parent": "ActionBox",
+   "loc": [
+    660,
+    8
+   ],
+   "size": [
+    130,
+    30
+   ],
+   "text": "Annuler",
+   "dock": null,
+   "visible": true,
+   "z": 0,
+   "order": 6,
+   "style": {
+    "back": "transparent"
+   }
+  }
+ ],
+ "columns": {
+  "CardView": [
+   {
+    "name": "ASN",
+    "header": "N° de carte",
+    "visible": true,
+    "prop": null,
+    "readOnly": true,
+    "width": 180
+   },
+   {
+    "name": "Kind",
+    "header": "Type de carte",
+    "visible": true,
+    "prop": null,
+    "readOnly": true,
+    "width": 110
+   },
+   {
+    "name": "Holder",
+    "header": "Porteur",
+    "visible": true,
+    "prop": null,
+    "readOnly": true,
+    "width": 200
+   },
+   {
+    "name": "Vehicle",
+    "header": "Immatriculation",
+    "visible": true,
+    "prop": null,
+    "readOnly": true,
+    "width": 120
+   },
+   {
+    "name": "WorkOrderNo",
+    "header": "Ordre de travail",
+    "visible": true,
+    "prop": null,
+    "readOnly": true,
+    "width": 160
+   }
+  ]
+ },
+ "events": {
+  "$this": {
+   "Load": "CardPick_Load"
+  },
+  "CardView": {
+   "CellDoubleClick": "CardView_CellDoubleClick"
+  },
+  "PickBtn": {
+   "Click": "PickBtn_Click"
+  },
+  "CloseBtn": {
+   "Click": "CloseBtn_Click"
+  }
+ },
+ "menus": {}
+}

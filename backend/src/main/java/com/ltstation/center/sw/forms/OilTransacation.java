@@ -295,6 +295,11 @@ public class OilTransacation extends SwForm {
 
     public void Select_Click() {
         try {
+            // N° de carte : le complet ou ses 5 derniers chiffres (choix si plusieurs cartes correspondent)
+            if (c("AsnCheck").Checked()) {
+                ResolveCard("AsnSelect", () -> ShowData(GetOil(1)));
+                return;
+            }
             ShowData(GetOil(1));
         } catch (RuntimeException ex) {
             MessageBox(ex.getMessage());

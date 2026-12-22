@@ -472,11 +472,11 @@
    },
    {
     "name": "Kind",
-    "header": "Type",
+    "header": "Type de carte",
     "visible": true,
     "prop": null,
     "readOnly": true,
-    "width": 90
+    "width": 110
    },
    {
     "name": "Holder",

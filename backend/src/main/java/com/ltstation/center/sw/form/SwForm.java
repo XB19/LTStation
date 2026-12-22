@@ -276,6 +276,36 @@ public abstract class SwForm {
     /** Journal de diagnostic (messages affichés, connexions). */
     private static final org.slf4j.Logger JOURNAL = org.slf4j.LoggerFactory.getLogger("Station");
 
+    /**
+     * N° de carte saisi en partie (5 derniers chiffres ou plus) : remplacé par le n° complet avant la recherche.
+     * Une seule carte : elle est prise ; plusieurs : fenêtre CardPick pour choisir ; n° complet ou champ vide : inchangé.
+     */
+    protected void ResolveCard(String box, Runnable then) {
+        String q = c(box).Text().trim();
+        if (q.isEmpty() || q.length() >= 20 || !q.matches("[0-9A-Fa-f]+")) {
+            then.run();
+            return;
+        }
+        if (q.length() < 5) {
+            throw new IllegalStateException("Saisissez le n° de carte complet ou au moins ses 5 derniers chiffres");
+        }
+        java.util.List<java.util.Map<String, Object>> cards = com.ltstation.center.sw.core.WorkOrderData.searchCards(q);
+        if (cards.isEmpty()) {
+            throw new IllegalStateException("Aucune carte ne finit par " + q);
+        }
+        if (cards.size() == 1) {
+            c(box).Text(cards.get(0).get("asn"));
+            then.run();
+            return;
+        }
+        ShowDialog("CardPick", r -> {
+            if (r.ok()) {
+                c(box).Text(r.data().str("ASN"));
+                then.run();
+            }
+        }, "Q", q);
+    }
+
     /** MessageBox.Show(texte, titre) */
     protected void MessageBox(String text, String caption) {
         JOURNAL.info("Message affiché [{}] {} : {}", formName, caption, text);

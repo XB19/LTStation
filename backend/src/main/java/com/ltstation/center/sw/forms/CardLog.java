@@ -114,7 +114,16 @@ public class CardLog extends SwForm {
         return Account + "|" + dt("DTStartDate", "DTStartTime") + "|" + dt("DTEndDate", "DTEndTime") + "|" + CarNo;
     }
 
+    /** Recherche : n° de carte complet ou ses 5 derniers chiffres (choix si plusieurs cartes correspondent). */
     public void LogSearch_Click() {
+        try {
+            ResolveCard("CardNo", this::Search);
+        } catch (RuntimeException ex) {
+            MessageBox(ex.getMessage());
+        }
+    }
+
+    private void Search() {
         try {
             Account = c("CardNo").Text();
             UserName = "";
