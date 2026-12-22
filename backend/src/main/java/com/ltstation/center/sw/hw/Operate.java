@@ -2,16 +2,9 @@ package com.ltstation.center.sw.hw;
 
 import java.util.ArrayList;
 import java.util.List;
-import javax.smartcardio.Card;
-import javax.smartcardio.CardChannel;
-import javax.smartcardio.CardException;
-import javax.smartcardio.CardTerminal;
-import javax.smartcardio.CommandAPDU;
-import javax.smartcardio.ResponseAPDU;
-import javax.smartcardio.TerminalFactory;
 
 /**
- * SmartCard.Operate : lecteur de cartes à puce PC/SC (winscard), par javax.smartcardio. Sans
+ * SmartCard.Operate : lecteur de cartes à puce PC/SC (winscard), par le processus séparé {@link ReaderWorker}. Sans
  * lecteur branché, toutes les opérations échouent proprement (false / statut d'erreur), comme
  * l'original dont les appels winscard renvoient un code d'erreur.
  */
@@ -20,66 +13,38 @@ public class Operate {
     /** Statut renvoyé par ScardCommand quand aucune carte n'est connectée (SCARD_E_INVALID_HANDLE). */
     public static final String NOT_CONNECTED = "6";
 
-    private Card card;
-    private String connectedOn = "";
-    private CardTerminal connectedTerminal;
-    private CardChannel channel;
+    private static final java.util.concurrent.atomic.AtomicLong NEXT = new java.util.concurrent.atomic.AtomicLong();
 
-    static {
-        // Réponses 61xx : GET RESPONSE automatique (comme Operate.ScardCommand)
-        System.setProperty("sun.security.smartcardio.t0GetResponse", "true");
-        System.setProperty("sun.security.smartcardio.t1GetResponse", "true");
-    }
+    /** Numéro de la connexion à la carte dans le processus du lecteur, null sans carte connectée. */
+    private String card;
+    private String atr = "";
+    private String connectedOn = "";
 
     /** Code PC/SC du dernier accès aux lecteurs ("" = réussi), ex. SCARD_E_NO_SERVICE. */
     private static volatile String accessCode = "";
 
-    /**
-     * Lecteurs branchés. TerminalFactory.getDefault() n'est pas utilisé : si le service « Cartes à puce » était arrêté au premier appel,
-     * il ne verrait plus aucun lecteur jusqu'au redémarrage du logiciel. L'accès est donc redemandé à chaque fois, et rouvert quand
-     * Windows a fermé l'ancien (service redémarré, lecteur débranché puis rebranché).
-     */
-    private static List<CardTerminal> terminals() {
+    /** Noms des lecteurs branchés. Accès perdu (service redémarré, lecteur rebranché, pilote bloqué) : lecteur relancé, puis second essai. */
+    private static List<String> terminals() {
         for (int attempt = 0; attempt < 2; attempt++) {
             try {
-                List<CardTerminal> l = TerminalFactory.getInstance("PC/SC", null).terminals().list();
+                List<String> l = List.of(ReaderLink.call(6_000, "list"));
                 accessCode = "";
                 return l;
-            } catch (CardException | java.security.NoSuchAlgorithmException | RuntimeException e) {
-                accessCode = code(e);
-                if ("SCARD_E_NO_READERS_AVAILABLE".equals(accessCode) || attempt > 0 || !reopenContext()) {
+            } catch (ReaderLink.Failure e) {
+                accessCode = e.code;
+                if ("SCARD_E_NO_READERS_AVAILABLE".equals(accessCode) || attempt > 0) {
                     return List.of();
                 }
+                ReaderLink.reset();
             }
         }
         return List.of();
     }
 
-    /** Rouvre l'accès PC/SC gardé par Java, devenu invalide (autorisé par Add-Opens dans le manifeste du serveur). */
-    private static synchronized boolean reopenContext() {
-        try {
-            java.lang.reflect.Method establish = Class.forName("sun.security.smartcardio.PCSC").getDeclaredMethod("SCardEstablishContext", int.class);
-            java.lang.reflect.Field id = Class.forName("sun.security.smartcardio.PCSCTerminals").getDeclaredField("contextId");
-            java.lang.reflect.Field known = Class.forName("sun.security.smartcardio.PCSCTerminals").getDeclaredField("terminals");
-            establish.setAccessible(true);
-            id.setAccessible(true);
-            known.setAccessible(true);
-            id.setLong(null, (long) establish.invoke(null, 0));
-            ((java.util.Map<?, ?>) known.get(null)).clear();
-            LOG.info("Accès aux lecteurs de cartes rouvert");
-            return true;
-        } catch (java.lang.reflect.InvocationTargetException e) {
-            accessCode = code(e.getCause());
-            return false;
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            return false;
-        }
-    }
-
     /** Code PC/SC d'une exception Java (« SCARD_E_… » ou « 0x80100027 »), sinon son message. */
     static String code(Throwable e) {
         for (Throwable t = e; t != null; t = t.getCause()) {
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("SCARD_[A-Z_]+|0x[0-9A-Fa-f]+").matcher(String.valueOf(t.getMessage()));
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("SCARD_[A-Z_]+|LECTEUR_[A-Z]+|0x[0-9A-Fa-f]+").matcher(String.valueOf(t.getMessage()));
             if (m.find()) {
                 return switch (m.group().toUpperCase()) {
                     case "0X80100027" -> "SCARD_E_NO_ACCESS";
@@ -118,9 +83,19 @@ public class Operate {
             case "SCARD_E_NOT_TRANSACTED", "SCARD_E_COMM_DATA_LOST", "SCARD_F_COMM_ERROR" -> "la communication avec la carte a été coupée : câble USB, ou carte bougée";
             case "SCARD_E_TIMEOUT" -> "le lecteur n'a pas répondu à temps";
             case "SCARD_E_INVALID_HANDLE" -> "l'accès au lecteur a été fermé par Windows : réessayer";
+            case ReaderLink.HUNG, ReaderLink.LOST -> "le lecteur ne répondait plus, il a été relancé automatiquement";
             default -> "erreur du lecteur";
         };
         return t + " (code " + code + ")";
+    }
+
+    static String capital(String t) {
+        return t.isEmpty() ? t : Character.toUpperCase(t.charAt(0)) + t.substring(1);
+    }
+
+    /** Sens d'un code PC/SC en phrase complète. */
+    static String sentence(String code) {
+        return capital(french(code)) + ".";
     }
 
     /** Lecteurs vus et code du dernier accès, pour le diagnostic. */
@@ -128,10 +103,7 @@ public class Operate {
     }
 
     public static Access access() {
-        List<String> names = new ArrayList<>();
-        for (CardTerminal t : terminals()) {
-            names.add(t.getName());
-        }
+        List<String> names = terminals();
         return new Access(names.isEmpty() && accessCode.isEmpty() ? "SCARD_E_NO_READERS_AVAILABLE" : accessCode, names);
     }
 
@@ -152,10 +124,7 @@ public class Operate {
         if (!EstablishContext()) {
             return null;
         }
-        List<String> names = new ArrayList<>();
-        for (CardTerminal t : terminals()) {
-            names.add(t.getName());
-        }
+        List<String> names = terminals();
         return names.isEmpty() ? null : names.toArray(new String[0]);
     }
 
@@ -225,13 +194,13 @@ public class Operate {
     /** Erreur rencontrée en cherchant une carte (accès refusé, service arrêté…), "" si le lecteur répond. */
     private static volatile String presenceCode = "";
 
-    private static boolean present(CardTerminal t) {
+    private static boolean present(String reader) {
         try {
-            boolean p = t.isCardPresent();
+            boolean p = "true".equals(ReaderLink.call(5_000, "present", reader)[0]);
             presenceCode = "";
             return p;
-        } catch (CardException | RuntimeException e) {
-            presenceCode = code(e);
+        } catch (ReaderLink.Failure e) {
+            presenceCode = e.code;
             return false;
         }
     }
@@ -244,11 +213,7 @@ public class Operate {
     public boolean SCardConnect(String readerName) {
         SCardDisconnect();
         setLastError("");
-        List<CardTerminal> all = terminals();
-        List<String> names = new ArrayList<>();
-        for (CardTerminal t : all) {
-            names.add(t.getName());
-        }
+        List<String> names = terminals();
         if (names.isEmpty()) {
             noReader();
             return false;
@@ -257,20 +222,15 @@ public class Operate {
         if (!target.equals(readerName)) {
             LOG.info("Lecteur « {} » absent : utilisation de « {} » (lecteurs : {})", readerName, target, names);
         }
-        CardTerminal chosen = null;
-        for (CardTerminal t : all) {
-            if (t.getName().equals(target)) {
-                chosen = t;
-            }
-        }
-        if (chosen == null) {
+        String chosen = target;
+        if (!names.contains(target)) {
             setLastError("lecteur « " + readerName + " » introuvable (lecteurs vus : " + names + ")");
             return false;
         }
         if (!present(chosen)) {
-            for (CardTerminal t : all) {
-                if (t != chosen && !t.getName().toUpperCase().contains("SAM") && present(t)) {
-                    LOG.info("Carte absente de « {} », trouvée sur « {} » : lecture sur cette interface", chosen.getName(), t.getName());
+            for (String t : names) {
+                if (!t.equals(chosen) && !t.toUpperCase().contains("SAM") && present(t)) {
+                    LOG.info("Carte absente de « {} », trouvée sur « {} » : lecture sur cette interface", chosen, t);
                     chosen = t;
                     break;
                 }
@@ -279,16 +239,16 @@ public class Operate {
         if (!present(chosen)) {
             // Carte en train d'être posée, ou détection lente du sans contact : on attend un peu avant d'abandonner
             for (int w = 0; w < 8 && !present(chosen); w++) {
-                for (CardTerminal t : all) {
-                    if (t != chosen && !t.getName().toUpperCase().contains("SAM") && present(t)) {
+                for (String t : names) {
+                    if (!t.equals(chosen) && !t.toUpperCase().contains("SAM") && present(t)) {
                         chosen = t;
                         break;
                     }
                 }
                 if (!present(chosen)) {
                     try {
-                        chosen.waitForCardPresent(250);
-                    } catch (CardException | RuntimeException ignored) {
+                        ReaderLink.call(5_000, "wait", "250", chosen);
+                    } catch (ReaderLink.Failure ignored) {
                         // lecteur occupé : nouvel essai
                     }
                 }
@@ -304,19 +264,46 @@ public class Operate {
             setLastError(NO_CARD + " : poser la carte à plat sur le dessus du lecteur, la laisser en place, puis réessayer");
             return false;
         }
-        try {
-            card = chosen.connect("*");
-            channel = card.getBasicChannel();
-            connectedOn = chosen.getName();
-            connectedTerminal = chosen;
-            LOG.info("Carte connectée sur « {} » ({})", chosen.getName(), card.getProtocol());
-            ReaderDiagnostic.working();
-            return true;
-        } catch (CardException | RuntimeException e) {
-            card = null;
-            channel = null;
-            setLastError(french(code(e)) + " ; lecteur « " + chosen.getName() + " »");
+        // Rien n'est encore écrit sur la carte : après un blocage, la connexion est retentée une fois sur le lecteur relancé
+        for (int attempt = 0; ; attempt++) {
+            try {
+                open(chosen);
+                ReaderDiagnostic.working();
+                return true;
+            } catch (ReaderLink.Failure e) {
+                if (attempt == 0 && stopped(e.code)) {
+                    continue;
+                }
+                setLastError(french(e.code) + " ; lecteur « " + chosen + " »");
+                return false;
+            }
+        }
+    }
+
+    private static boolean stopped(String code) {
+        return ReaderLink.HUNG.equals(code) || ReaderLink.LOST.equals(code);
+    }
+
+    private void open(String reader) throws ReaderLink.Failure {
+        String id = String.valueOf(NEXT.incrementAndGet());
+        String[] r = ReaderLink.call(10_000, "connect", id, reader);
+        card = id;
+        atr = r[1];
+        connectedOn = reader;
+        LOG.info("Carte connectée sur « {} » ({})", reader, r[0]);
+    }
+
+    private boolean close(boolean reset) {
+        if (card == null) {
             return false;
+        }
+        try {
+            ReaderLink.call(5_000, "close", card, String.valueOf(reset));
+            return true;
+        } catch (ReaderLink.Failure e) {
+            return false;
+        } finally {
+            card = null;
         }
     }
 
@@ -324,33 +311,16 @@ public class Operate {
         if (card == null) {
             return false;
         }
-        try {
-            String name = null;
-            for (CardTerminal t : terminals()) {
-                if (t.isCardPresent()) {
-                    name = t.getName();
-                    break;
-                }
+        for (String t : terminals()) {
+            if (present(t)) {
+                return SCardConnect(t);
             }
-            return name != null && SCardConnect(name);
-        } catch (CardException e) {
-            return false;
         }
+        return false;
     }
 
     public boolean SCardDisconnect() {
-        if (card == null) {
-            return false;
-        }
-        try {
-            card.disconnect(true);
-            return true;
-        } catch (CardException | RuntimeException e) {
-            return false;
-        } finally {
-            card = null;
-            channel = null;
-        }
+        return close(true);
     }
 
     /** Interface où la carte est connectée (pour les messages d'erreur). */
@@ -359,7 +329,7 @@ public class Operate {
     }
 
     public boolean connected() {
-        return channel != null;
+        return card != null;
     }
 
     /** ATR de la carte. */
@@ -368,7 +338,7 @@ public class Operate {
         if (card == null) {
             return false;
         }
-        recvData[0] = SerialClass.byteToHexStr(card.getATR().getBytes());
+        recvData[0] = atr;
         return true;
     }
 
@@ -378,35 +348,41 @@ public class Operate {
      */
     public String ScardCommand(String apdu, String[] recvData) {
         recvData[0] = "";
-        if (channel == null) {
+        if (card == null) {
             return NOT_CONNECTED;
         }
         apdu = apdu.replace(" ", "").replace("　", "");
-        byte[] bytes = SerialClass.strToToHexByte(apdu);
+        String hex = SerialClass.byteToHexStr(SerialClass.strToToHexByte(apdu));
         // Windows (« Carte à puce Plug and Play ») accède parfois à la carte juste après sa pose : la commande échoue
         // (carte réinitialisée ou occupée). On attend un peu, on se reconnecte et on réessaie avant d'abandonner.
         for (int attempt = 0; attempt < 4; attempt++) {
             try {
-                ResponseAPDU r = channel.transmit(new CommandAPDU(bytes));
-                recvData[0] = SerialClass.byteToHexStr(r.getData());
-                return String.format("%02X%02X", r.getSW1(), r.getSW2());
-            } catch (CardException | RuntimeException e) {
-                LOG.warn("Commande carte échouée ({}), essai {} : {}", connectedOn, attempt + 1, french(code(e)));
-                if (attempt == 3 || connectedTerminal == null) {
-                    setLastError(french(code(e)));
+                String[] r = ReaderLink.call(20_000, "send", card, hex);
+                recvData[0] = r[1];
+                return r[0];
+            } catch (ReaderLink.Failure e) {
+                LOG.warn("Commande carte échouée ({}), essai {} : {}", connectedOn, attempt + 1, french(e.code));
+                if (stopped(e.code)) {
+                    // La carte a peut-être déjà été modifiée : jamais de second envoi automatique
+                    card = null;
+                    setLastError(french(e.code) + ". Vérifier la carte (solde) AVANT de recommencer");
                     return NOT_CONNECTED;
                 }
+                if (attempt == 3) {
+                    setLastError(french(e.code));
+                    return NOT_CONNECTED;
+                }
+                String previous = card;
                 try {
                     Thread.sleep(300L * (attempt + 1));
-                    try {
-                        card.disconnect(false);
-                    } catch (CardException | RuntimeException ignored) {
-                        // carte déjà réinitialisée
-                    }
-                    card = connectedTerminal.connect("*");
-                    channel = card.getBasicChannel();
-                } catch (CardException | RuntimeException | InterruptedException e2) {
-                    LOG.warn("Reconnexion à la carte impossible : {}", french(code(e2)));
+                    close(false);
+                    open(connectedOn);
+                } catch (ReaderLink.Failure e2) {
+                    card = previous;
+                    LOG.warn("Reconnexion à la carte impossible : {}", french(e2.code));
+                } catch (InterruptedException e2) {
+                    Thread.currentThread().interrupt();
+                    card = previous;
                 }
             }
         }

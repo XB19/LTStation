@@ -48,7 +48,7 @@ public final class Mifare {
 
     private static Lib lib;
     private static boolean tried;
-    private static Process helper;
+    private static volatile Process helper;
     private static BufferedWriter toHelper;
     private static BufferedReader fromHelper;
 
@@ -74,12 +74,29 @@ public final class Mifare {
         }
     }
 
+    /** Arrête la passerelle, même au milieu d'une commande figée ; relancée à la prochaine utilisation. */
+    static void reset() {
+        Process h = helper;
+        if (h != null) {
+            h.destroyForcibly();
+        }
+    }
+
     private static synchronized String call(String line) {
         try {
             toHelper.write(line);
             toHelper.newLine();
             toHelper.flush();
-            String answer = fromHelper.readLine();
+            // Lecteur figé : la passerelle est arrêtée après 15 secondes, puis relancée à la prochaine utilisation
+            Process current = helper;
+            java.util.concurrent.CompletableFuture<Void> watchdog = java.util.concurrent.CompletableFuture.runAsync(current::destroyForcibly,
+                java.util.concurrent.CompletableFuture.delayedExecutor(15, java.util.concurrent.TimeUnit.SECONDS));
+            String answer;
+            try {
+                answer = fromHelper.readLine();
+            } finally {
+                watchdog.cancel(false);
+            }
             if (answer == null) {
                 throw new IllegalStateException("Passerelle Mifare arrêtée");
             }

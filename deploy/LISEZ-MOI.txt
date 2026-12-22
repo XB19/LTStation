@@ -56,6 +56,15 @@ Double-cliquer sur METTRE-A-JOUR-LCT.bat, dans la session Windows qui utilise le
 - En cas d'échec, envoyer le fichier %TEMP%\mise-a-jour-lct.log
 
 
+LECTEUR DE CARTES BLOQUÉ
+------------------------
+Ne pas fermer le logiciel. L'état du lecteur est affiché en haut à droite ; un lecteur bloqué est relancé automatiquement.
+Si cela continue, cliquer sur cet état :
+- « Réinitialiser le lecteur » : relance la liaison, sans arrêter les pompes.
+- « Réparer (administrateur) » : redémarre le lecteur et le service « Cartes à puce » de Windows.
+Si le blocage a eu lieu pendant une recharge, vérifier le solde de la carte AVANT de recommencer.
+
+
 EN CAS DE PROBLÈME
 ------------------
 Noter : l'écran, l'action faite, le message exact (une photo suffit), l'heure.

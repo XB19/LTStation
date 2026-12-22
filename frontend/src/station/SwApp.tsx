@@ -4,6 +4,7 @@ import { get, post } from '../api/http'
 import RemoteForm from './winforms/RemoteForm'
 import { tr } from './winforms/WinForm'
 import UpdateButton from './UpdateButton'
+import ReaderButton from './ReaderButton'
 
 /**
  * Logiciel Station (StationSoftware.exe) : démarrage comme Program.cs.
@@ -114,7 +115,7 @@ export default function SwApp() {
   }
   return (
     <div className="sw-main">
-      <UpdateButton />
+      <UpdateButton><ReaderButton /></UpdateButton>
       {/* Main_UI de CardMake garde sa taille d'origine (497 × 563) */}
       <div className={CARD_MAKE ? 'sw-cardmake' : undefined} style={CARD_MAKE ? undefined : { display: 'contents' }}>
         <RemoteForm key={`main:${stage.form}`} form={stage.form} framed={false} onOpen={open} onClose={() => setStage({ kind: 'exit' })} />

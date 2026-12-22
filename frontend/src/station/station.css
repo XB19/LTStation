@@ -606,4 +606,7 @@ body,
 .sw-desktop > .sw-update { position: fixed; z-index: 1001; }
 .sw-update .ant-btn, .sw-update-progress, .sw-update .ant-progress-text { color: #fff !important; }
 .sw-update .ant-btn:hover { background: rgba(255, 255, 255, .16) !important; }
+.sw-reader-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; background: #9aa7b8; }
+.sw-reader-dot.PRET, .sw-reader-dot.CARTE { background: #8fd14f; }
+.sw-reader-dot.BLOQUE { background: #ff6b5e; }
 .sw-update-progress { display: inline-flex; align-items: center; gap: 8px; min-width: 240px; font-size: 12px; }

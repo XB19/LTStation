@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { App, Button, Modal, Progress } from 'antd'
 import { CloudDownloadOutlined } from '@ant-design/icons'
 
@@ -12,7 +12,7 @@ interface LtDesktop {
 const desktop = (window as { ltDesktop?: LtDesktop }).ltDesktop
 
 /** « Mise à jour » : cherche une nouvelle version sur GitHub seulement quand on clique. */
-export default function UpdateButton() {
+export default function UpdateButton({ children }: { children?: ReactNode }) {
   const [modal, holder] = Modal.useModal()
   const { message } = App.useApp()
   const [version, setVersion] = useState('')
@@ -22,7 +22,7 @@ export default function UpdateButton() {
   useEffect(() => { desktop?.version?.().then(setVersion).catch(() => {}) }, [])
   useEffect(() => desktop?.onUpdateProgress?.(setPercent), [])
 
-  if (!desktop?.checkUpdate) return null
+  if (!desktop?.checkUpdate) return children ? <div className="sw-update">{children}</div> : null
 
   const install = async () => {
     setPercent(0)
@@ -49,6 +49,7 @@ export default function UpdateButton() {
   return (
     <div className="sw-update">
       {holder}
+      {children}
       {percent === null
         ? <Button size="small" type="text" icon={<CloudDownloadOutlined />} loading={checking} onClick={check} title={version ? `Version installée : ${version}` : undefined}>
             Mise à jour
